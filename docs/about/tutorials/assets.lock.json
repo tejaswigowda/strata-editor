@@ -28,5 +28,10 @@
   "images/thumbs/two-character-dance.jpg": "71b04a54462d31995855717d63a32a5868373229",
   "images/thumbs/vrm-restyle-explorer.jpg": "71b04a54462d31995855717d63a32a5868373229",
   "images/thumbs/wizard-hat-sculpt.jpg": "71b04a54462d31995855717d63a32a5868373229",
+<<<<<<< HEAD
   "images/thumbs/segment-a-character.jpg": "71b04a54462d31995855717d63a32a5868373229"
+=======
+  "renders/flux/narration/en.report.json": "eaa483aad25078a9bfa56b892d371103e030f256",
+  "renders/flux/narration/es.report.json": "eaa483aad25078a9bfa56b892d371103e030f256"
+>>>>>>> ff0db5e8803f5bc1e6f5354807f448c6c649d58f
 }

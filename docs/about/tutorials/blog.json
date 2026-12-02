@@ -21,7 +21,15 @@
     "base": "https://raw.githubusercontent.com/{owner}/{repo}/{sha}/{path}",
     "repos": {
       "images": "tejaswigowda/strata-editor/docs/about/tutorials/screenshots",
-      "site": "tejaswigowda/strata-editor/docs"
+      "site": "tejaswigowda/strata-editor/docs",
+      "renders": "tejaswigowda/renders"
+    }
+  },
+  "video": {
+    "player": "https://strataeditor.dev/player/",
+    "base": "https://cdn.jsdelivr.net/gh/{owner}/{repo}@{tag}/{slug}/",
+    "repos": {
+      "videos": "tejaswigowda/renders"
     }
   },
   "favicon": "asset:site/favicon.svg",
@@ -32,8 +40,8 @@
       "integrity": "sha384-5O8XaBxPv1co/+NcaeuovF6z71g68SUWbwDP2+n/7rn2XgwsDlfIoGBPugLvMuqr"
     },
     {
-      "src": "https://cdn.jsdelivr.net/gh/tejaswigowda/strata-editor@9f4ff1ac497c6513e42e6ba956cbc2f686ee13be/docs/about/tutorials/tutorial-enhancements.js",
-      "integrity": "sha384-Lxj/vbM3Pr2cYQvGrVV1AMg5/hGkZ366+sLyHTADAXPUQhX7u/6uVXlIpwuxlMF9"
+      "src": "https://cdn.jsdelivr.net/gh/tejaswigowda/strata-editor@fa09e83a9089cbabef4b1f134c59411512bd5f30/docs/about/tutorials/tutorial-enhancements.js",
+      "integrity": "sha384-WZjiHT0K5y+LBgsUX65QLGktgcvfTDPzfHvFYWu2QquC5QfUYccL3Br968Ct/R57"
     }
   ],
   "customize": {
