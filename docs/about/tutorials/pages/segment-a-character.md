@@ -2,7 +2,7 @@
 slug: segment-a-character
 title: Cut a character scan into labelled regions
 status: published
-description: Segment and label a one-piece character scan with SEG when its texture islands are surface patches rather than parts. Look at the evidence in false colour, write a position rule for the regions (helmet, shield, cape, sword and the body bands), cut three overlapping meshes into 25 named, classed parts, check the cut in false colour, and see the first attempt get caught. Uses the JS Shell, on a Sketchfab Standard model that is not republished here.
+description: Segment and label a one-piece character scan with SEG when its texture islands are surface patches rather than parts. Look at the evidence in false colour, write a position rule for the regions (helmet, shield, cape, sword and the body bands), cut three overlapping meshes into 25 named, classed parts, check the cut in false colour, and see the first attempt get caught. Uses the JS Shell, on a Sketchfab Standard model; the finished scene is embedded and linked.
 image: asset:images/thumbs/segment-a-character.jpg
 ---
 
@@ -11,6 +11,8 @@ image: asset:images/thumbs/segment-a-character.jpg
 # Cut a character scan into labelled regions
 
 [All tutorials](https://strataeditor.dev/about/tutorials/)
+
+<div class="wc-embed allow-popups" title="Cut a character scan into labelled regions: interactive example"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1@a545ba13cfb09400147d503c6170f63119a5868c&amp;file=knight.json&amp;present=true">Open embed</a></div>
 
 <p class="tagline">A scanned knight arrives as three meshes, one material and 1,645 texture islands, and not one island is &quot;the shield&quot;. The islands are patches of a texture atlas, so the object tutorials&#39; trick of one island, one part does not work. What does work is <strong>where</strong> each patch is. This page cuts the knight into labelled regions by position, with <code>SEG</code>, checks the cut in false colour, and shows the first attempt being caught by that check. Built with the JS Shell.</p>
 
@@ -26,7 +28,7 @@ image: asset:images/thumbs/segment-a-character.jpg
 
 <p class="lede"><strong>Fantasy Knight</strong> by illustros, on <a href="https://sketchfab.com/3d-models/fantasy-knight-ebb8b121bfd24cb6877f4ecbb125fae3" rel="noopener noreferrer">Sketchfab</a>, under the <strong>Sketchfab Standard</strong> licence (shown as Free Standard on the model page; the file&#39;s own metadata says the same). It is 255,986 triangles in three meshes sharing one material and three textures, and 15,575,252 bytes as downloaded. Download the GLB, then <strong>File → Import</strong> with the dialog&#39;s defaults. The editor reports the import and normalises it (centred and grounded, reversible); the scene gets a chain of empty wrapper nodes ending in <code>Object_4</code> (120,028 triangles), <code>Object_5</code> (114,642) and <code>Object_6</code> (21,316).</p>
 
-<div class="note"><strong>The model is not republished here.</strong> The Sketchfab Standard licence lets you use the asset in derivative works, but not offer it to others as a standalone file, so this page has no embedded player and no link to a cut copy. The screenshots are renderings of the scene, not the model. Download your own copy, and record <em>its</em> hash: <code>shasum -a 256 fantasy_knight.glb</code> gave <code>a3f4b1b5…c65be52</code> for the copy used here.</div>
+<div class="note"><strong>The finished scene is embedded above, and that carries a licence caveat.</strong> The cut scene (<a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=knight.json">knight.json</a> in <code>tejaswigowda/test1</code>) holds the model&#39;s geometry and textures. The Sketchfab Standard licence lets you use the asset in derivative works but not offer it to others as a standalone file, and whether an embedded player meets that is for the publisher to judge, not something SEG or this page can decide. For your own work, download your own copy and record <em>its</em> hash: <code>shasum -a 256 fantasy_knight.glb</code> gave <code>a3f4b1b5…c65be52</code> for the copy used here.</div>
 
 <figure>
 <img src="https://strataeditor.dev/about/tutorials/screenshots/kn-whole.png" alt="A bronze armoured knight with a plumed helmet, a kite shield on his left arm and a sword held point-down in front, seen from above and to the front on the left and from the front on the right.">
@@ -175,9 +177,9 @@ $S('#Knight_Helmet_A')                    // one part, by name
 
 <h2><span class="step">10</span> Save it</h2>
 
-<div class="note"><strong>Commit from the Git tab, over HTTPS or localhost.</strong> On a page served over plain <code>http://</code> the browser withholds <code>crypto.subtle</code>, and the Git tab&#39;s upload fails with <code>Cannot read properties of undefined (reading &#39;digest&#39;)</code> before anything is sent. Serve the editor from <code>localhost</code> or <code>https://</code>. Mind the licence too: a scene file holds the geometry and textures, so a model whose licence forbids standalone redistribution belongs in a private repository, not a public one.</div>
+<div class="note"><strong>Commit from the Git tab, over HTTPS or localhost.</strong> On a page served over plain <code>http://</code> the browser withholds <code>crypto.subtle</code>, and the Git tab&#39;s upload fails with <code>Cannot read properties of undefined (reading &#39;digest&#39;)</code> before anything is sent. Serve the editor from <code>localhost</code> or <code>https://</code>. The finished scene is <a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=knight.json">knight.json</a> in <code>tejaswigowda/test1</code> (that link reads the branch head); the player at the top is pinned to commit <code>a545ba1</code>, which never goes stale. Mind the licence when you commit your own: a scene file holds the geometry and textures, so check what the model&#39;s licence allows before a repository is public.</div>
 
-<div class="note"><strong>What was checked.</strong> The plan block in step 6 was pasted, as one block, into the editor on the three imported meshes (restored with Undo) and gave exactly the 25 parts and triangle counts above. The selector results in step 8 and the record (<code>seg_version</code> 1.6.0, <code>method</code> islands, 8 parts and 120,028 triangles in group A, <code>basis</code> <code>[&#39;position&#39;]</code>) were read from that scene. The false-colour figures are screenshots of the editor&#39;s viewport, composed into side-by-side frames, with the callouts of step 8 added. <strong>Not checked:</strong> a replay of the record on a fresh import (<code>SEG.replay</code>), the cut on any other model, and the thresholds under any other pose.</div>
+<div class="note"><strong>What was checked.</strong> The plan block in step 6 was pasted, as one block, into the editor on the three imported meshes (restored with Undo) and gave exactly the 25 parts and triangle counts above. The selector results in step 8 and the record (<code>seg_version</code> 1.6.0, <code>method</code> islands, 8 parts and 120,028 triangles in group A, <code>basis</code> <code>[&#39;position&#39;]</code>) were read from that scene, and the committed <code>knight.json</code> at <code>a545ba1</code> was read back from GitHub: 25 parts in three groups (8, 8 and 9), a cape in the second and third, no probe parts or original meshes left, one shared material. The false-colour figures are screenshots of the editor&#39;s viewport, composed into side-by-side frames, with the callouts of step 8 added. <strong>Not checked:</strong> a replay of the record on a fresh import (<code>SEG.replay</code>), the cut on any other model, and the thresholds under any other pose.</div>
 
 <div class="note" id="sources"><strong>The model.</strong> Fantasy Knight by illustros, <a href="https://sketchfab.com/3d-models/fantasy-knight-ebb8b121bfd24cb6877f4ecbb125fae3">on Sketchfab</a>, under the Sketchfab Standard licence (<a href="https://sketchfab.com/licenses">sketchfab.com/licenses</a>). The copy used here is dated 30 November 2026 and is 15,575,252 bytes.</div>
 
@@ -189,7 +191,7 @@ $S('#Knight_Helmet_A')                    // one part, by name
 </ul>
 <h3>Assets</h3>
 <ul>
-<li><a href="https://sketchfab.com/3d-models/fantasy-knight-ebb8b121bfd24cb6877f4ecbb125fae3">Fantasy Knight</a>: illustros (Sketchfab). Not republished with this page <span class="lic">Licence: Sketchfab Standard.</span></li>
+<li><a href="https://sketchfab.com/3d-models/fantasy-knight-ebb8b121bfd24cb6877f4ecbb125fae3">Fantasy Knight</a>: illustros (Sketchfab). Geometry and textures appear in the embedded scene <span class="lic">Licence: Sketchfab Standard.</span></li>
 </ul>
 <h3>Tools</h3>
 <p>None used.</p>
