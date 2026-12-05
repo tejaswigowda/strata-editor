@@ -1,0 +1,523 @@
+---
+slug: one-neuron
+title: Show what one neuron can decide, in 3D
+status: published
+description: Turn a single artificial neuron into a cut through the corners of a square and then a cube, light the corners it fires for, show the one pattern no cut can make and why (two diagonals share a middle point), grow the square into a cube, and end on the table of exact counts up to ten inputs — all with the JS Shell, the Universal Timeline, .change() labels and the camera sequence.
+image: asset:images/thumbs/one-neuron.jpg
+---
+
+<div class="strata-tutorial-a-plus-b-cubed"></div>
+
+# Show what one neuron can decide, in 3D
+
+[All tutorials](https://strataeditor.dev/about/tutorials/)
+
+<div class="wc-embed allow-popups" title="Show what one neuron can decide, in 3D: interactive example"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1@0e4074bf3378a07d71265e136b2bb29a726fba29&amp;file=one-neuron.json&amp;present=true">Open embed</a></div>
+
+<p class="tagline">A 49-second film about the simplest piece of every neural network: one neuron that adds up its inputs, each with a weight, and fires when the total passes a threshold. With two inputs the four ways of setting them are the corners of a square, and a neuron is one straight cut across it: the corners on the bright side are the ones it fires for. The film lights the corners for five neurons, shows the one pattern no cut can make and the reason, grows the square into a cube for three inputs, and ends on how many patterns one neuron can make with up to ten inputs. It is built by hand with the JS Shell. Open the <a href="https://strataeditor.dev/">editor</a>, load an empty scene, open the <strong>Shell</strong> tab and paste each block in order, or open the finished scene, <a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> (<a href="#open-finished">the last step</a>).</p>
+
+<h2><span class="step">1</span> The plan: corners, a cut, and a count</h2>
+
+<p class="lede">A neuron with inputs <em>x</em>, <em>y</em> (and later <em>z</em>), each 0 or 1, fires when <em>w₁x + w₂y + w₃z</em> is more than a threshold <em>t</em>. Every way of setting the inputs is a corner: with two inputs, the four corners of a square; with three, the eight corners of a cube. The neuron's rule is a flat cut, a line across the square or a plane through the cube, and the corners on its bright side are the ones it fires for. So the question "which patterns can one neuron make?" is the question "which ways of lighting the corners can one flat cut produce?"</p>
+
+<table class="cuts">
+	<tr><th>Inputs</th><th>Corners</th><th>Ways to light them</th><th>Ways one cut can make</th></tr>
+	<tr><td>2</td><td>4 (a square)</td><td>16</td><td>14</td></tr>
+	<tr><td>3</td><td>8 (a cube)</td><td>256</td><td>104</td></tr>
+	<tr><td>10</td><td>1,024</td><td>a number with 309 digits</td><td>4,728,660,917,276,019,846,718</td></tr>
+</table>
+
+The plan for the clock (all times in seconds):
+
+<table class="cuts">
+	<tr><th>Time</th><th>What happens</th></tr>
+	<tr><td>0.8</td><td>The title, over the four corners of a square</td></tr>
+	<tr><td>3 – 12</td><td>Five neurons, one every two seconds: the cut moves, the rule is written, its corners light up</td></tr>
+	<tr><td>14.2 – 18.6</td><td>x or y but not both: the cut tries three ways and fails every time</td></tr>
+	<tr><td>19.2 – 22.8</td><td>Why: the two diagonals cross at one middle point</td></tr>
+	<tr><td>24 – 26</td><td>The square grows into a cube</td></tr>
+	<tr><td>26.6 – 34.4</td><td>Four neurons cut the cube: all three, majority, a weighted one, any</td></tr>
+	<tr><td>36.6 – 43.4</td><td>The count, row by row, from 2 inputs to 10</td></tr>
+	<tr><td>46.5</td><td>Cut to the end card</td></tr>
+</table>
+
+The cameras cut at 23.5, 36.3 and 46.5 s. Everything below is a paste into the Shell, in order, into a scene that is empty.
+
+<h2><span class="step">2</span> A room, a floor and two lights</h2>
+
+<p class="lede">The same room as the (a + b)³ proof: a box seen from the inside, a floor just under the corners for the shadows, a key light up and to the right and a soft fill. The fill is a <code>HemisphereLight</code>, which the Shell has only as <code>THREE.HemisphereLight</code>.</p>
+
+```javascript
+// a room around the scene: walls, ceiling and floor in one box seen from the inside
+const room = new Mesh(new BoxGeometry(80, 40, 80),
+  new MeshStandardMaterial({ color: 0x1d2550, roughness: 0.95, metalness: 0, side: THREE.BackSide }));
+room.name = 'Room';
+room.position.set(0, 2, 0);
+room.receiveShadow = true;
+editor.execute(new AddObjectCommand(editor, room));
+
+// a floor just under the corners, so the shadows have somewhere to land
+const floor = new Mesh(new PlaneGeometry(60, 60), new MeshStandardMaterial({ color: 0x182046, roughness: 0.9, metalness: 0 }));
+floor.name = 'Floor';
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -3;
+floor.receiveShadow = true;
+editor.execute(new AddObjectCommand(editor, floor));
+
+// one key light up and to the right, one soft fill
+const key = new PointLight(0xfff1dd, 5.5, 0, 0);
+key.name = 'KeyLight';
+key.position.set(7, 11, 9);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0004;
+key.shadow.radius = 4;
+key.shadow.camera.near = 0.5;
+key.shadow.camera.far = 90;
+editor.execute(new AddObjectCommand(editor, key));
+editor.execute(new AddObjectCommand(editor, Object.assign(new THREE.HemisphereLight(0xdde6ff, 0x5a66b8, 1.2), { name: 'FillLight' })));
+$S('#Room, #Floor').addClass('environment');
+$S('#KeyLight, #FillLight').addClass('light').nodes.length      // 2
+```
+
+<h2><span class="step">3</span> The corners and the edges</h2>
+
+<p class="lede">One loop builds the eight corners. A corner is a group named after its inputs, <code>c101</code> for x = 1, y = 0, z = 1, holding two spheres: a grey one that is always there and a slightly bigger coral one that fades in when the corner is lit. The film starts with two inputs, so all eight corners start on the front face (z = 1): the four back corners wait there, invisible, and slide back in step 11. A thin rod joins every two corners that differ in one input; the four on the front face are there from the start, and the other eight are built where they will be once the cube has grown, at opacity 0.</p>
+
+```javascript
+// the corners: one for each way of setting the inputs x, y and z to 0 or 1. A corner is a group named after its bits
+// (c101 is x = 1, y = 0, z = 1) holding two spheres: a grey one that is always there, and a coral one that fades in when the corner is lit.
+// Every corner starts on the front face (z = 1); the four back corners wait there, invisible, until the cube grows in step 11.
+const R = 1.6;                                        // a 0 sits at -R, a 1 at +R
+const ON = 0xff4d6a, OFF = 0x5a6380;
+const ids = [];
+for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) {
+  const id = '' + x + y + z;
+  ids.push(id);
+  const corner = new Group();
+  corner.name = 'c' + id;
+  corner.position.set(R * (2 * x - 1), R * (2 * y - 1), R);
+  corner.userData.bits = [x, y, z];
+  const off = new Mesh(new THREE.SphereGeometry(0.28, 32, 16),
+    new MeshStandardMaterial({ color: OFF, roughness: 0.6, transparent: true, opacity: z ? 1 : 0 }));     // the back four are invisible for now
+  off.name = 'off' + id;
+  const on = new Mesh(new THREE.SphereGeometry(0.34, 32, 16),
+    new MeshStandardMaterial({ color: ON, emissive: ON, emissiveIntensity: 0.8, transparent: true, opacity: 0 }));
+  on.name = 'on' + id;
+  off.castShadow = on.castShadow = true;
+  corner.add(off, on);
+  editor.execute(new AddObjectCommand(editor, corner));
+}
+$S(ids.map(id => '#c' + id).join(', ')).addClass('corner');
+$S(ids.map(id => '#off' + id).join(', ')).addClass('off');
+$S(ids.map(id => '#on' + id).join(', ')).addClass('on');
+
+// the edges: a thin rod between every two corners that differ in one input. The four on the front face are there from the start;
+// the other eight are built where they will be once the cube has grown, invisible until then.
+const P = b => [0, 1, 2].map(i => R * (2 * b[i] - 1));
+function rod(a, b, name) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), len = A.distanceTo(B);
+  const m = new Mesh(new THREE.CylinderGeometry(0.04, 0.04, len, 12),
+    new MeshStandardMaterial({ color: 0xc9d3ff, emissive: 0x8090ff, emissiveIntensity: 0.4, transparent: true, opacity: 1 }));
+  m.name = name;
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  editor.execute(new AddObjectCommand(editor, m));
+  return m;
+}
+const front = [], rest = [];
+for (const a of ids) for (const b of ids) {
+  if (a >= b || [0, 1, 2].filter(i => a[i] !== b[i]).length !== 1) continue;
+  const e = rod(P([...a].map(Number)), P([...b].map(Number)), 'e' + a + '-' + b);
+  if (a[2] === '1' && b[2] === '1') front.push(e.name); else { e.material.opacity = 0; rest.push(e.name); }
+}
+$S(front.map(n => '#' + n).join(', ')).addClass('edge').addClass('edgefront');
+$S(rest.map(n => '#' + n).join(', ')).addClass('edge').addClass('edgeback');
+[ids.length, front.length, rest.length]      // [8, 4, 8]
+```
+
+<figure>
+<img src="https://strataeditor.dev/about/tutorials/screenshots/nl-square.png" alt="Four grey spheres at the corners of a square, joined by pale rods, under the title What can one neuron decide?">
+<figcaption>2 seconds in: two inputs, four corners.</figcaption>
+</figure>
+
+<h2><span class="step">4</span> The cut, and the one helper</h2>
+
+<p class="lede">The cut is a pale, see-through plane. Turning a neuron into a plane is a line of algebra, and the film does it nine times, so this block keeps one small helper on <code>window</code> where later pastes can find it. <code>NL.pose(w, t)</code> takes the weights and the threshold and returns the plane's position and rotation (in degrees, as <code>animate</code> wants them): with a 0 sitting at −R and a 1 at +R, the plane is <em>w·p = R(2t + 1 − Σw)</em>, halfway between the last corner that stays dark and the first one that lights. <code>NL.fires(w, t, id)</code> says whether the neuron fires for a corner, and <code>NL.show(at, lit, ids)</code> fades the coral spheres so that exactly those corners are lit from <code>at</code> on. The plane does not write depth (<code>depthWrite: false</code>), so it never hides a sphere behind it.</p>
+
+```javascript
+// the cut: one pale plane. Wherever it stands, the corners on its bright side are the ones the neuron fires for.
+const cut = new Mesh(new PlaneGeometry(6, 6),
+  new MeshStandardMaterial({ color: 0x8fcfff, emissive: 0x4fa8e0, emissiveIntensity: 0.2, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false }));
+cut.name = 'Cut';
+cut.castShadow = false;
+editor.execute(new AddObjectCommand(editor, cut));
+$S('#Cut').addClass('cut');
+
+// One helper for the rest of the film, kept on window so that later pastes can use it.
+// A neuron with weights w (one per input) and a threshold t fires when w·b > t, where b is 0 or 1 per input.
+// pose() turns that rule into the plane that splits the corners the same way: the plane w·p = R(2t + 1 - Σw),
+// halfway between the last corner that stays dark and the first one that lights. show() fades the coral spheres
+// so that exactly the listed corners are lit from `at` on, and remembers what is lit for the next call.
+window.NL = {
+  R: 1.6,
+  pose(w, t) {
+    const n = new THREE.Vector3(...w), len = n.length(), sum = w[0] + w[1] + w[2];
+    const D = this.R * (2 * t + 1 - sum) / len;
+    n.normalize();
+    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n), 'XYZ');
+    return { position: n.clone().multiplyScalar(D).toArray(), rotation: [e.x, e.y, e.z].map(THREE.MathUtils.radToDeg) };
+  },
+  fires(w, t, id) { return w[0] * +id[0] + w[1] * +id[1] + w[2] * +id[2] > t; },
+  lit: {},
+  show(at, litIds, ids) {
+    for (const id of ids) {
+      const want = litIds.includes(id), was = !!this.lit[id];
+      if (want !== was) $S('#on' + id).at(at).fade(was ? 1 : 0, want ? 1 : 0, 0.4);
+      this.lit[id] = want;
+    }
+  }
+};
+NL.pose([1, 1, 0], 1)      // the AND neuron's plane: position and rotation (degrees)
+```
+
+The last line prints the plane for the AND neuron, `x + y > 1`: it stands at (0.8, 0.8, 0), facing the corner where both inputs are 1.
+
+<h2><span class="step">5</span> Four cameras</h2>
+
+<p class="lede">The same <code>orbit</code> helper as in the (a + b)³ proof writes each camera's keys: a slow drift in front of the square, a wider circle round the cube while it grows and is cut, and a gentle move along the table of counts, which sits to the right of the cube. The end card hangs on the left-hand wall, well away from the table, so its camera has a clear view.</p>
+
+```javascript
+// four cameras: one in front of the square, one that circles the cube, one for the table of counts, and one for the end card
+function addCamera(name, fov) {
+  const cam = new THREE.PerspectiveCamera(fov, 16 / 9, 0.1, 400);
+  cam.name = name;
+  editor.execute(new AddObjectCommand(editor, cam));
+  return cam;
+}
+// a move around a point: azimuth in degrees (0 = straight in front), a radius and a height, one key every `step` seconds
+function orbit(cam, t0, t1, az0, az1, radius, y0, y1, aim, step = 3) {
+  const n = Math.max(1, Math.round((t1 - t0) / step)), keys = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, az = THREE.MathUtils.degToRad(az0 + (az1 - az0) * u);
+    keys.push({ t: t0 + (t1 - t0) * u, pos: [aim[0] + radius * Math.sin(az), y0 + (y1 - y0) * u, aim[2] + radius * Math.cos(az)], lookAt: aim });
+  }
+  $S('#' + cam.name).setKeys(keys, { smooth: true });
+  cam.position.set(...keys[0].pos);           // where the camera waits before its move starts
+  cam.lookAt(...aim);
+}
+const front = addCamera('camFront', 40), cube = addCamera('camCube', 40), table = addCamera('camTable', 40), card = addCamera('camCard', 50);
+orbit(front, 0.001, 23.5, 16, 6, 12.5, 1.6, 1.2, [0, 0.3, 0.8], 4);       // in front of the square, drifting slowly to the left
+orbit(cube, 23.5, 36.3, 34, -24, 12.5, 4.2, 3.4, [0, 0.2, 0], 3);         // round the cube as it grows and is cut
+orbit(table, 36.3, 46.5, 4, -3, 11.5, 1.1, 0.9, [10.6, 0.6, 0], 5);        // the table of counts, to the right of the cube
+card.position.set(-14.6, 0.5, 0);                                        // faces the end card, which hangs on the left-hand wall
+card.lookAt(-30, 0.5, 0);
+$S('#camFront, #camCube, #camTable, #camCard').addClass('camera').nodes.length      // 4
+```
+
+<h2><span class="step">6</span> The words</h2>
+
+<p class="lede">Open <strong>Stencils → Mesh → Text</strong> and click it <em>once</em>; this block copies that label 24 times, so every label has the same font. There are three for the film (a title, the neuron's rule and a tally under the corners) and 22 for the table of counts. Three things make words readable in a scene whose camera circles a see-through plane. Each label is flattened to 5% of its depth, because an extruded label seen from the side shows its sides as a blurred second copy. Each is drawn last and over everything (<code>transparent</code>, <code>depthTest: false</code>, <code>renderOrder: 10</code>), so the plane never fogs it. And the rule is pink, not blue, so it stays readable where it crosses the pale-blue plane.</p>
+
+The font has no ≥ or ≤, so the rules are written with > and \<. With inputs that are 0 or 1, `x + y > 1` and `x + y ≥ 2` are the same rule.
+
+```javascript
+// the words: a title, the neuron's rule, a tally under the corners, and the table of counts to the right.
+// Every label is a copy of the one Text stencil, so they share its font; a label's text starts at its own origin.
+const tpl = $S('#Text').nodes[0];
+const WHITE = 0xffffff, PINK = 0xff9fb0, GOLD = 0xffb703, GREY = 0x9aa3c7, CORAL = 0xff4d6a;
+const LABELS = [                                       // name, colour, scale, x, y
+  ['Title', WHITE, 0.42, -4.1, 3.5], ['Rule', PINK, 0.34, -4.1, 2.75], ['Tally', GOLD, 0.34, -4.1, -2.6],
+  ['hInputs', GREY, 0.24, 6.0, 3.65], ['hCount', GREY, 0.24, 7.2, 3.65]
+];
+for (let n = 2; n <= 10; n++) {                        // one row per number of inputs, n = 2 at the top
+  const y = 3.0 - 0.62 * (n - 2), c = n === 10 ? CORAL : WHITE;
+  LABELS.push(['n' + n, c, 0.36, 6.0, y], ['v' + n, c, 0.36, 7.2, y]);
+}
+LABELS.push(['y9', GREY, 0.3, 15.0, 3.0 - 0.62 * 7], ['y10', CORAL, 0.3, 15.0, 3.0 - 0.62 * 8]);
+for (const [name, color, s, x, y] of LABELS) {
+  const label = name === 'Title' ? tpl : new Mesh(tpl.geometry.clone(), tpl.material.clone());
+  label.name = name;
+  label.material.color = new Color(color);
+  label.material.emissive = new Color(color);
+  label.material.emissiveIntensity = 0.7;
+  label.scale.set(s, s, s * 0.05);                     // flat: an extruded label seen from the side shows its sides as a second, blurred copy
+  label.position.set(x, y, 0);
+  label.material.transparent = true;                   // drawn last and over everything, so the see-through plane never hides the words
+  label.material.depthTest = false;
+  label.renderOrder = 10;
+  label.castShadow = false;
+  if (name !== 'Title') editor.execute(new AddObjectCommand(editor, label));
+}
+$S(LABELS.map(l => '#' + l[0]).join(', ')).addClass('label').nodes.length      // 25
+```
+
+<h2><span class="step">7</span> The end card</h2>
+
+<p class="lede">Open <strong>Stencils → Mesh → Call card</strong> and click it. This block makes it landscape, hangs it on the left-hand wall (x = −30), turns it to face the end camera (a quarter turn about Y turns its front, local +Z, towards +X) and makes it invisible until its fade-in.</p>
+
+```javascript
+// the end card: the Call card stencil, landscape, hung on the left-hand wall and facing the end camera
+const card = $S('#callcard').nodes[0];
+card.userData.width = 3.2;
+card.userData.height = 1.8;
+card.geometry = new PlaneGeometry(3.2, 1.8);
+$S('#callcard').moveTo(-30, 0.5, 0).scaleTo(8);
+card.rotation.set(0, Math.PI / 2, 0);
+card.material.opacity = 0;
+$S('#callcard').addClass('card').nodes.length      // 1
+```
+
+<h2><span class="step">8</span> The camera sequence</h2>
+
+<p class="lede">Four shots, kept in <code>scene.userData.renderShots</code>: the square, the cube, the table and the card, each entered with a cross-fade except the first.</p>
+
+```javascript
+// the camera sequence: which camera takes over when, and how (a cross-fade into every shot but the first)
+const cams = Object.fromEntries(['camFront', 'camCube', 'camTable', 'camCard'].map(n => [n, $S('#' + n).nodes[0]]));
+const cuts = [[0, 'camFront'], [23.5, 'camCube'], [36.3, 'camTable'], [46.5, 'camCard']];
+editor.scene.userData.renderShots = cuts.map(([at, name], i) => ({
+  id: 'shot-' + name, at, camera: cams[name].uuid, transition: i === 0 ? 'cut' : 'fade', transitionDur: 0.6
+}));
+editor.work.touch();
+editor.scene.userData.renderShots.length      // 4
+```
+
+<h2><span class="step">9</span> Two inputs: five neurons</h2>
+
+<p class="lede">Every label starts empty (<code>change('')</code> at 0 s), and the title appears at 0.8 s. The plane fades in at 2.2 s, and then every two seconds a neuron takes over: the plane <code>animate</code>s to that neuron's pose in 0.9 s, the rule is written above the square, and as the plane arrives, the corners the neuron fires for light up. The five are <code>x &gt; 0</code>, AND, OR, NOR and <code>x &gt; y</code>. None of the lit sets is written by hand: <code>NL.fires</code> works each one out from the rule, so the picture cannot disagree with the words.</p>
+
+```javascript
+// two inputs: the four corners of the front face, and five neurons. Each neuron is a rule; the plane moves to where
+// that rule cuts the square, the rule is written above, and the corners it fires for light up as the plane arrives.
+const SQ = ['001', '011', '101', '111'];               // the front face: x and y vary, z = 1
+const POSES = [                                        // weights (x, y, z), threshold, the rule as written, when
+  [[1, 0, 0], 0, 'fire if x > 0', 3],
+  [[1, 1, 0], 1, 'fire if x + y > 1   (AND)', 5],
+  [[1, 1, 0], 0, 'fire if x + y > 0   (OR)', 7],
+  [[-1, -1, 0], -1, 'fire if x + y < 1   (NOR)', 9],
+  [[1, -1, 0], 0, 'fire if x > y', 11]
+];
+$S('.label').at(0).change('');
+$S('#Title').at(0.8).change('What can one neuron decide?', { transition: 'fade', dur: 300 });
+$S('#Cut').at(2.2).fade(0, 0.35, 0.6);
+for (const [w, t, text, at] of POSES) {
+  $S('#Cut').at(at).animate({ to: NL.pose(w, t) }, 900, 'ease-in-out');
+  $S('#Rule').at(at).change(text, { transition: 'fade', dur: 300 });
+  NL.show(at + 0.9, SQ.filter(id => NL.fires(w, t, id)), SQ);
+}
+$S('#Tally').at(12.6).change('14 of the 16 patterns', { transition: 'fade', dur: 300 });
+NL.lit      // which corners are lit after the last neuron
+```
+
+<figure>
+<img src="https://strataeditor.dev/about/tutorials/screenshots/nl-and.png" alt="The square with a tilted pale-blue plane cutting off the right-hand side; the two right corners are coral; above, the rule fire if x + y > 1 (AND).">
+<figcaption>6 seconds in: the AND neuron's plane, with the top-right corner lit and the bottom-right corner still fading out from the neuron before.</figcaption>
+</figure>
+
+<figure>
+<img src="https://strataeditor.dev/about/tutorials/screenshots/nl-tally.png" alt="The square with one coral corner at the bottom right and a thin diagonal plane beside it; the rule fire if x > y and the tally 14 of the 16 patterns.">
+<figcaption>13 seconds in: x &gt; y lights a single corner, and the tally says how many of the 16 patterns a cut can make.</figcaption>
+</figure>
+
+<h2><span class="step">10</span> The pattern no neuron can make</h2>
+
+<p class="lede">Light two opposite corners, x or y but not both, and no straight cut works: the plane tries three poses and each one is wrong. The reason is a picture. The lit corners lie on one diagonal and the dark corners on the other, and the two diagonals cross at the same middle point. Any cut that puts both lit corners on its bright side puts their middle point there too, and any cut that puts both dark corners on its dark side puts <em>their</em> middle point there. It is the same point, so no cut can do both. In numbers: the two lit inputs add up to the two dark ones (01 + 10 = 00 + 11), and that one equation is a complete proof that no weights exist.</p>
+
+The diagonals and the middle point are three new objects, with class `proof`. The middle point pulses once as it appears, and all three fade out at 22.8 s.
+
+```javascript
+// the pattern no neuron can make: x or y, but not both. Its two lit corners sit on one diagonal of the square
+// and its two dark corners on the other, and the plane tries three ways to split them and fails every time.
+const SQ = ['001', '011', '101', '111'];
+$S('#Tally').at(14).change('');
+$S('#Rule').at(14.2).change('fire if x or y, but not both?', { transition: 'fade', dur: 300 });
+NL.show(14.2, ['011', '101'], SQ);
+[[[1, 0, 0], 0, 15.2], [[0, 1, 0], 0, 16.4], [[1, 1, 0], 0, 17.6]].forEach(([w, t, at]) =>
+  $S('#Cut').at(at).animate({ to: NL.pose(w, t) }, 1000, 'ease-in-out'));
+
+// why it fails: the two diagonals cross at the same middle point. A plane with both lit corners on its bright side
+// has their middle point on that side too; with both dark corners on its dark side, their middle point is there.
+// It is the same point, so no plane can do both. (The two lit inputs add up to the two dark ones: 01 + 10 = 00 + 11.)
+const R = NL.R, at = id => [R * (2 * +id[0] - 1), R * (2 * +id[1] - 1), R];
+function diagonal(a, b, color, name) {
+  const A = new THREE.Vector3(...at(a)), B = new THREE.Vector3(...at(b));
+  const m = new Mesh(new THREE.CylinderGeometry(0.07, 0.07, A.distanceTo(B), 16),
+    new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.6, transparent: true, opacity: 0 }));
+  m.name = name;
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  m.castShadow = false;
+  editor.execute(new AddObjectCommand(editor, m));
+}
+diagonal('011', '101', 0xff4d6a, 'DiagLit');
+diagonal('001', '111', 0xc9d3ff, 'DiagDark');
+const mid = new Mesh(new THREE.SphereGeometry(0.2, 32, 16),
+  new MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1, transparent: true, opacity: 0 }));
+mid.name = 'Mid';
+mid.position.set(0, 0, R + 0.05);
+editor.execute(new AddObjectCommand(editor, mid));
+$S('#DiagLit, #DiagDark, #Mid').addClass('proof');
+
+$S('#Cut').at(18.8).fade(0.35, 0.08, 0.5);
+$S('#DiagLit').at(19.2).fade(0, 1, 0.6);
+$S('#DiagDark').at(19.7).fade(0, 1, 0.6);
+$S('#Mid').at(20.3).fade(0, 1, 0.4);
+$S('#Mid').at(20.4).animate({ to: { scale: 1.8 } }, 500, 'ease-out').animate({ to: { scale: 1 } }, 500, 'ease-in');
+$S('#Tally').at(20.6).change('same middle point: no cut works', { transition: 'fade', dur: 300 });
+$S('.proof').at(22.8).fade(1, 0, 0.6);
+$S('.proof').nodes.length      // 3
+```
+
+<figure>
+<img src="https://strataeditor.dev/about/tutorials/screenshots/nl-midpoint.png" alt="The square with two coral corners on one diagonal and two grey corners on the other; a coral rod and a pale rod cross at a white sphere in the middle; the tally reads same middle point: no cut works.">
+<figcaption>21 seconds in: the two diagonals share one middle point, so no cut can separate them.</figcaption>
+</figure>
+
+<h2><span class="step">11</span> Three inputs: a cube</h2>
+
+<p class="lede">The XOR lights go out and the title changes. The four back corners slide from the front face to z = −R, their grey spheres fading in as they go, and the other eight edges fade in once they have arrived. Now the plane tilts in three dimensions, and four neurons cut the cube: all three inputs, a majority of three, a weighted rule in which x counts twice, and any input. The weighted one is the point of the weights: <code>2x + y + z &gt; 2</code> fires whenever x is on together with one other input, which no rule with equal weights can say.</p>
+
+```javascript
+// three inputs: the square grows into a cube. The four back corners slide back to z = -R and their grey spheres appear;
+// the other eight edges fade in once they arrive. Then four neurons cut the cube, the plane now tilted in three dimensions.
+const ALL = ['000', '001', '010', '011', '100', '101', '110', '111'];
+const BACK = ALL.filter(id => id[2] === '0');
+NL.show(23.6, [], ALL);                                // the XOR pattern goes out
+$S('#Rule').at(23.6).change('');
+$S('#Tally').at(23.6).change('');
+$S('#Title').at(23.6).change('Three inputs: a cube', { transition: 'fade', dur: 300 });
+for (const id of BACK) {
+  $S('#c' + id).at(24).animate({ to: { positionZ: -NL.R } }, 1600, 'ease-in-out');
+  $S('#off' + id).at(24).fade(0, 1, 0.8);
+}
+$S('.edgeback').at(25.4).fade(0, 1, 0.6);
+$S('#Cut').at(24.6).fade(0.08, 0.35, 0.6);
+
+const POSES = [
+  [[1, 1, 1], 2, 'fire if x + y + z > 2   (all three)', 26.6],
+  [[1, 1, 1], 1, 'fire if x + y + z > 1   (majority)', 28.6],
+  [[2, 1, 1], 2, 'fire if 2x + y + z > 2   (x counts twice)', 30.6],
+  [[1, 1, 1], 0, 'fire if x + y + z > 0   (any)', 32.6]
+];
+for (const [w, t, text, at] of POSES) {
+  $S('#Cut').at(at).animate({ to: NL.pose(w, t) }, 900, 'ease-in-out');
+  $S('#Rule').at(at).change(text, { transition: 'fade', dur: 300 });
+  NL.show(at + 0.9, ALL.filter(id => NL.fires(w, t, id)), ALL);
+}
+$S('#Tally').at(34.4).change('104 of the 256 patterns', { transition: 'fade', dur: 300 });
+Object.keys(NL.lit).filter(id => NL.lit[id]).length      // 7 corners lit by "any"
+```
+
+<figure>
+<img src="https://strataeditor.dev/about/tutorials/screenshots/nl-grow.png" alt="The cube half grown: the back corners sliding away from the front face, a pale plane in front, and the title Three inputs: a cube.">
+<figcaption>25 seconds in: the square growing into a cube.</figcaption>
+</figure>
+
+<figure>
+<img src="https://strataeditor.dev/about/tutorials/screenshots/nl-weighted.png" alt="The cube with a tilted plane through it and coral corners on one side; the rule fire if 2x + y + z > 2 (x counts twice).">
+<figcaption>31.6 seconds in: a weighted neuron, in which x counts twice.</figcaption>
+</figure>
+
+<figure>
+<img src="https://strataeditor.dev/about/tutorials/screenshots/nl-cube.png" alt="The cube with seven coral corners and one grey corner cut off by the plane; the rule fire if x + y + z > 0 (any) and the tally 104 of the 256 patterns.">
+<figcaption>34.8 seconds in: "any" lights seven corners; one cut can make 104 of the 256 patterns.</figcaption>
+</figure>
+
+<h2><span class="step">12</span> The count</h2>
+
+<p class="lede">The table on the right is the sequence A000609 in the On-Line Encyclopedia of Integer Sequences: for each number of inputs, how many different patterns one neuron can make. The rows appear one by one from 37 s, and the last two also get their year: nine inputs were counted in 2006 (N. Gruzling), and ten in 2026 (T. Gowda, arXiv:2612.02719). The ten-input row is coral and pulses once as it lands. The end card fades in as the last camera arrives.</p>
+
+```javascript
+// the count, input by input: the number of different patterns one neuron can make (OEIS A000609).
+// Each row appears a little after the one above; the last two rows also get the year they were first counted.
+const COUNTS = {
+  2: '14', 3: '104', 4: '1,882', 5: '94,572', 6: '15,028,134', 7: '8,378,070,864',
+  8: '17,561,539,552,946', 9: '144,130,531,453,121,108', 10: '4,728,660,917,276,019,846,718'
+};
+const show = (sel, at, text) => $S(sel).at(at).change(text, { transition: 'fade', dur: 300 });
+show('#hInputs', 36.6, 'inputs');
+show('#hCount', 36.6, 'patterns one neuron can make');
+for (let n = 2; n <= 9; n++) { show('#n' + n, 37 + 0.55 * (n - 2), String(n)); show('#v' + n, 37 + 0.55 * (n - 2), COUNTS[n]); }
+show('#y9', 41.6, '2006');
+show('#n10', 42.6, '10');
+show('#v10', 42.6, COUNTS[10]);
+show('#y10', 43.4, '2026');
+$S('#v10').at(42.6).animate({ to: { scaleX: 0.42, scaleY: 0.42 } }, 400, 'ease-out').animate({ to: { scaleX: 0.36, scaleY: 0.36 } }, 400, 'ease-in');
+// the end card fades in as the last camera arrives
+$S('#callcard').at(46.7).fadeIn(2.5);
+Object.keys(COUNTS).length      // 9 rows
+```
+
+<figure>
+<img src="https://strataeditor.dev/about/tutorials/screenshots/nl-count.png" alt="A table with two columns, inputs and patterns one neuron can make, from 2 (14) to 10 (4,728,660,917,276,019,846,718); the last row is coral, and the years 2006 and 2026 sit beside the last two rows.">
+<figcaption>44 seconds in: the count from 2 inputs to 10.</figcaption>
+</figure>
+
+<h2><span class="step">13</span> Subtitles</h2>
+
+<p class="lede">Ten cues, kept on the scene (<code>scene.userData.renderSubtitles</code>). They are written to be read aloud: no digits except in the last count, and every number spelled the way it is said.</p>
+
+```javascript
+setSubtitles([
+  { start: 0.8, end: 4.8, text: 'One artificial neuron adds up its inputs\nand fires if the total is big enough.' },
+  { start: 5.0, end: 8.8, text: 'With two inputs, each pattern is a corner of a square,\nand a neuron is one straight cut.' },
+  { start: 9.0, end: 13.8, text: 'Every cut lights up one pattern.\nFourteen of the sixteen can be made this way.' },
+  { start: 14.2, end: 18.6, text: 'But light two opposite corners,\nand no cut works.' },
+  { start: 18.8, end: 23.2, text: 'Both pairs share the same middle point,\nso no cut can put them on different sides.' },
+  { start: 23.6, end: 27.8, text: 'With three inputs the corners make a cube,\nand the cut becomes a tilted plane.' },
+  { start: 28.0, end: 35.8, text: 'Each plane is one neuron. A hundred and four\nof the two hundred and fifty-six patterns can be made.' },
+  { start: 36.6, end: 41.4, text: 'Add inputs, and the count explodes.' },
+  { start: 41.6, end: 46.2, text: 'Nine inputs were counted in two thousand and six.\nTen, in twenty twenty-six: about 4.7 sextillion.' },
+  { start: 47.1, end: 49.5, text: 'Made with Strata.' },
+]).length   // 10
+```
+
+<div class="note"><strong>Check the voice.</strong> These cues have not been run through a text-to-speech tool yet. Export them (<code>exportSrt()</code>, or <strong>Export .srt</strong> in the Render tab), read them aloud with the voice you will use, and move a beat, not the words, if a cue does not fit its window. The tightest is the one at 28 s.</div>
+
+<h2><span class="step">14</span> Render it</h2>
+
+<ol class="steps">
+	<li>Open the <strong>Render</strong> tab. The Camera Sequence already holds the four shots from step 8.</li>
+	<li>Pick 1280 × 720 and 30 fps, and click <strong>Render &amp; Export</strong>. It runs in real time, so about 50 seconds. Tick <strong>Hard-burn</strong> to draw the subtitles into the picture, and keep <strong>Also export a matching .srt</strong>.</li>
+</ol>
+
+<h2><span class="step">15</span> Name and class everything</h2>
+
+<p class="lede">Every object was named and given a class as it was made (<code>.corner</code>, <code>.on</code>, <code>.off</code>, <code>.edge</code>, <code>.cut</code>, <code>.camera</code>, <code>.label</code>, <code>.proof</code>, <code>.card</code>, <code>.environment</code>, <code>.light</code>), so this block only checks that nothing slipped through, and then calls <code>requireLabels(true)</code>: from then on a commit is refused while any object is unnamed, duplicated or without a class.</p>
+
+```javascript
+// every object was named and classed as it was made; check that nothing slipped through, then lock it in
+const left = [];
+scene.traverse(o => {
+  if (o === scene || o.name.startsWith('__')) return;
+  const cls = Array.isArray(o.userData.customClasses) ? o.userData.customClasses : [];
+  if (!o.name || cls.length === 0) left.push(o.name || '(unnamed)');
+});
+if (left.length) throw new Error(left.length + ' objects need a name or a class: ' + left.slice(0, 12).join(', '));
+requireLabels(true)      // from here on a commit is refused while anything is unnamed, duplicated or classless
+```
+
+<h2 id="open-finished"><span class="step">16</span> Open the finished scene</h2>
+
+<p class="lede"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> in <code>tejaswigowda/test1</code> is the scene these blocks build: 8 corners with 16 spheres, 12 edges, the plane, 2 diagonals and a middle point, 25 labels, 4 cameras and the end card, with 4 shots and 10 subtitle cues on a 49.2-second timeline. Open it, then scrub the Animations tab: at 6 s the AND neuron is lit, at 21 s the diagonals cross, at 25 s the cube is growing, at 35 s seven corners are lit, and from 43 s the ten-input row is on the table. The player at the top is pinned to commit <code>0e4074b</code>, which never goes stale; the link above reads the branch head.</p>
+
+<div class="note"><strong>What was checked, and what differs.</strong> Every block on this page was pasted, one paste at a time, in this order, into an empty scene in the editor (served locally and run headless in Chrome with software WebGL), with the Text stencil and the Call card stencil clicked where the text says so. Every block ran without an error, <code>lint()</code> reported nothing, and the scene was saved with <code>editor.toJSON()</code> and loaded again into a fresh editor with the same 75 objects, 4 shots, 10 cues and a 49.2-second timeline. The screenshots are frames of the pasted scene at 2, 6, 13, 21, 25, 31.6, 34.8 and 44 s, seen through the camera the sequence uses at that time. The end card's live embed was not checked (the headless run had no network), the cues were not run through a speech synthesizer, and rendering to a video file (step 14) was not run. Which corners light for each rule was also checked outside the editor: an exhaustive search over small integer weights gives exactly 14 patterns for two inputs and 104 for three.</div>
+
+<div class="note" id="film-contract"><strong>The film's contract.</strong> <em>Units:</em> none: the corners are 0/1 inputs drawn at ±1.6. <em>Claims:</em> the counts in the table are OEIS A000609 (two inputs to nine from the published sequence; ten from arXiv:2612.02719, approved in the OEIS in December 2026). The no-cut argument for x-or-y-but-not-both is a complete proof for two inputs. <em>Addressable:</em> every object has a name and at least one class, and the scene is marked with <code>requireLabels</code>.</div>
+
+<section class="credits" id="credits">
+	<h2>Credits and licences</h2>
+	<h3>People</h3>
+	<ul>
+		<li><a href="https://tejaswigowda.com/">Tejaswi Gowda</a> <span class="lic">(script, scene)</span></li>
+	</ul>
+	<h3>Assets</h3>
+	<p>None used.</p>
+	<h3>Tools</h3>
+	<p>None used.</p>
+</section>
+
+<div class="tutorial-footer">
+	<a href="https://strataeditor.dev/about/tutorials/">← All tutorials</a> · <a href="https://strataeditor.dev/about/">About</a>
+</div>
