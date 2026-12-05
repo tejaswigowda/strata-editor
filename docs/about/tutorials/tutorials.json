@@ -158,7 +158,7 @@
 		"title": "Show what one neuron can decide, in 3D",
 		"href": "one-neuron.html",
 		"group": "Animation and rendering",
-		"blurb": "One artificial neuron as a flat cut through the corners of a square and a cube: light the corners it fires for, see the one pattern no cut can make and why, and end on the exact count of patterns for up to ten inputs, all from the JS Shell.",
+		"blurb": "One artificial neuron as a flat cut through the corners of a square and a cube: light the corners it fires for, see the one pattern no cut can make and why, and end on the exact count of patterns for up to ten inputs, all from the JS Shell, with English and Spanish narration made in Dub.",
 		"thumb": "screenshots/thumbs/one-neuron.jpg",
 		"desc": "Turn a single artificial neuron into a cut through the corners of a square and then a cube, light the corners it fires for, show the one pattern no cut can make and why (two diagonals share a middle point), grow the square into a cube, and end on the table of exact counts up to ten inputs — all with the JS Shell, the Universal Timeline, .change() labels and the camera sequence.",
 		"embed": "#repo=tejaswigowda/test1@a45df5d9b0177f0297adedfa6d751b73824e867d&file=one-neuron.json&present=true",
@@ -175,7 +175,19 @@
 			}
 		],
 		"assets": [],
-		"tools": []
+		"tools": [
+			{
+				"name": "dub.webcli.app",
+				"licence": "GPL-3.0",
+				"url": "https://dub.webcli.app/",
+				"note": "Separate browser app, not bundled with Strata. The narration is synthetic speech."
+			},
+			{
+				"name": "Kokoro",
+				"licence": "Apache-2.0",
+				"url": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX"
+			}
+		]
 	},
 	{
 		"title": "Hardy–Weinberg as a square",

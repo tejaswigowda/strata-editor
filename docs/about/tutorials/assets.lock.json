@@ -32,5 +32,9 @@
   "renders/flux/narration/en.report.json": "eaa483aad25078a9bfa56b892d371103e030f256",
   "renders/flux/narration/es.report.json": "eaa483aad25078a9bfa56b892d371103e030f256",
   "images/thumbs/shrink-meshes.jpg": "71b04a54462d31995855717d63a32a5868373229",
-  "images/thumbs/one-neuron.jpg": "71b04a54462d31995855717d63a32a5868373229"
+  "images/thumbs/one-neuron.jpg": "71b04a54462d31995855717d63a32a5868373229",
+  "renders/one-neuron/narration/en.report.json": "f379c0b0e81cd460cb30c94365626c8ed072c0ed",
+  "renders/one-neuron/narration/es.report.json": "f379c0b0e81cd460cb30c94365626c8ed072c0ed",
+  "renders/one-neuron/narration/en.srt": "f379c0b0e81cd460cb30c94365626c8ed072c0ed",
+  "renders/one-neuron/narration/es.srt": "f379c0b0e81cd460cb30c94365626c8ed072c0ed"
 }
