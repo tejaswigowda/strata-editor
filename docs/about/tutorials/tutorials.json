@@ -155,6 +155,29 @@
 		]
 	},
 	{
+		"title": "Show what one neuron can decide, in 3D",
+		"href": "one-neuron.html",
+		"group": "Animation and rendering",
+		"blurb": "One artificial neuron as a flat cut through the corners of a square and a cube: light the corners it fires for, see the one pattern no cut can make and why, and end on the exact count of patterns for up to ten inputs, all from the JS Shell.",
+		"thumb": "screenshots/thumbs/one-neuron.jpg",
+		"desc": "Turn a single artificial neuron into a cut through the corners of a square and then a cube, light the corners it fires for, show the one pattern no cut can make and why (two diagonals share a middle point), grow the square into a cube, and end on the table of exact counts up to ten inputs — all with the JS Shell, the Universal Timeline, .change() labels and the camera sequence.",
+		"embed": "#repo=tejaswigowda/test1@a45df5d9b0177f0297adedfa6d751b73824e867d&file=one-neuron.json&present=true",
+		"contributors": [
+			{
+				"name": "Tejaswi Gowda",
+				"role": "script",
+				"url": "https://tejaswigowda.com/"
+			},
+			{
+				"name": "Tejaswi Gowda",
+				"role": "scene",
+				"url": "https://tejaswigowda.com/"
+			}
+		],
+		"assets": [],
+		"tools": []
+	},
+	{
 		"title": "Hardy–Weinberg as a square",
 		"href": "hardy-weinberg.html",
 		"group": "Animation and rendering",

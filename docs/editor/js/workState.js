@@ -299,7 +299,23 @@ export function sourceFile( key ) {
 }
 
 /**
- * The recover prompt: what scene, how long ago, what is in it, how many other copies exist.
+ * The parts of the recover card, kept apart so the card can lay them out: a question, which scene and when it
+ * was saved, how the saved copy differs from the scene that is open now (one line each), and how many other copies exist.
+ */
+export function recoverDetails( { savedAt, file, changes = [], more = 0, now = Date.now() } ) {
+
+	return {
+		title: 'Restore your unsaved work?',
+		source: `${ file || 'Untitled scene' } · saved ${ relativeTime( savedAt, now ) }`,
+		changes: changes.map( c => c.charAt( 0 ).toUpperCase() + c.slice( 1 ) ),
+		more
+	};
+
+}
+
+/**
+ * The recover prompt as one sentence (used as the card's accessible label): what scene, how long ago, what is in it,
+ * how many other copies exist.
  * `changes` comes from describeChanges.
  */
 export function recoverPrompt( { savedAt, file, changes = [], more = 0, now = Date.now() } ) {

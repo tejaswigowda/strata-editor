@@ -1,6 +1,6 @@
 import { UIPanel } from './libs/ui.js';
 import { commitSceneToRepo, generateCommitMessage, currentGitSource } from './Menubar.Git.js';
-import { recoverPrompt, relativeTime } from './workState.js';
+import { recoverPrompt, recoverDetails, relativeTime } from './workState.js';
 
 // The "Uncommitted changes" chip in the menubar (with its one-step Commit popover), the
 // document-title marker, and the "Recover unsaved changes?" prompt. The state itself
@@ -20,9 +20,22 @@ const STYLE = `
 #work-pop button { width: 100%; padding: 4px; cursor: pointer; }
 #work-pop .work-pop-status { margin-top: 6px; color: #777; word-break: break-word; }
 #work-pop .work-pop-status.error { color: #b00020; }
-#work-prompt { position: fixed; top: 44px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(30,30,30,.95); color: #fff; font: 12px/1.5 sans-serif; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.4); z-index: 99999; }
-#work-prompt button { padding: 3px 10px; cursor: pointer; }
-#work-prompt .work-later { background: none; border: none; color: #aaa; text-decoration: underline; }
+#work-prompt { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); width: 340px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 14px 16px 12px; background: #1f2128; color: #eceef3; font: 13px/1.45 'Roboto', Helvetica, Arial, sans-serif; border: 1px solid #3a3d48; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); z-index: 99999; }
+#work-prompt .work-title { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+#work-prompt .work-source { color: #a3a8b8; margin-bottom: 10px; word-break: break-word; }
+#work-prompt .work-changes-label { color: #a3a8b8; font-size: 12px; margin-bottom: 4px; }
+#work-prompt ul { margin: 0 0 12px; padding: 0; list-style: none; }
+#work-prompt li { padding: 1px 0 1px 14px; position: relative; }
+#work-prompt li::before { content: ''; position: absolute; left: 3px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: #8b5cf6; }
+#work-prompt .work-actions { display: flex; gap: 8px; }
+#work-prompt .work-actions button { flex: 1; padding: 7px 10px; font: inherit; font-weight: 500; border-radius: 6px; border: 1px solid #4a4e5c; background: #2c2f3a; color: #eceef3; cursor: pointer; }
+#work-prompt .work-actions button:hover { background: #363a47; }
+#work-prompt .work-actions .work-primary { background: #8b5cf6; border-color: #8b5cf6; color: #fff; }
+#work-prompt .work-actions .work-primary:hover { background: #7c4ae8; }
+#work-prompt .work-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: #a3a8b8; }
+#work-prompt .work-footer button { background: none; border: none; padding: 2px 0; font: inherit; color: #ff8a8a; cursor: pointer; text-decoration: underline; }
+#work-prompt .work-footer button.armed { color: #fff; background: #c0392b; padding: 2px 8px; border-radius: 4px; text-decoration: none; }
+#work-prompt button:disabled { opacity: .5; cursor: default; }
 `;
 
 function MenubarWork( editor ) {
@@ -185,22 +198,55 @@ function showRecoverPrompt( guard, { entry, file, changes, more, entries } ) {
 
 	if ( promptEl ) promptEl.remove();
 
+	const details = recoverDetails( { savedAt: entry.savedAt, file, changes, more } );
+
 	const el = document.createElement( 'div' );
 	el.id = 'work-prompt';
+	el.setAttribute( 'role', 'dialog' );
+	el.setAttribute( 'aria-label', recoverPrompt( { savedAt: entry.savedAt, file, changes, more } ) );
 	promptEl = el;
 
-	const text = document.createElement( 'span' );
-	text.textContent = recoverPrompt( { savedAt: entry.savedAt, file, changes, more } );
-	text.title = 'Autosaved in this browser. Recover puts these changes back on screen; Discard deletes this copy.';
-	el.appendChild( text );
+	function text( className, content ) {
 
-	function add( label, className, handler ) {
+		const d = document.createElement( 'div' );
+		d.className = className;
+		d.textContent = content;
+		el.appendChild( d );
 
-		const b = document.createElement( 'button' );
-		b.textContent = label;
-		if ( className ) b.className = className;
-		b.addEventListener( 'click', handler );
-		el.appendChild( b );
+	}
+
+	text( 'work-title', details.title );
+	text( 'work-source', details.source );
+
+	if ( details.changes.length ) {
+
+		text( 'work-changes-label', 'Compared with the scene open now, the saved copy has:' );
+
+		const list = document.createElement( 'ul' );
+		for ( const c of details.changes ) {
+
+			const li = document.createElement( 'li' );
+			li.textContent = c;
+			list.appendChild( li );
+
+		}
+
+		el.appendChild( list );
+
+	}
+
+	function close() {
+
+		document.removeEventListener( 'keydown', onKey );
+		if ( promptEl === el ) promptEl = null;
+		el.remove();
+
+	}
+
+	function onKey( event ) {
+
+		const t = event.target;
+		if ( event.key === 'Escape' && ! ( t && /^(INPUT|TEXTAREA|SELECT)$/.test( t.tagName ) ) ) close();
 
 	}
 
@@ -209,8 +255,7 @@ function showRecoverPrompt( guard, { entry, file, changes, more, entries } ) {
 		return async function () {
 
 			el.querySelectorAll( 'button' ).forEach( b => { b.disabled = true; } );
-			if ( promptEl === el ) promptEl = null;
-			el.remove();
+			close();
 
 			try {
 
@@ -226,11 +271,53 @@ function showRecoverPrompt( guard, { entry, file, changes, more, entries } ) {
 
 	}
 
-	add( 'Recover', '', run( e => guard.recover( e ) ) );
-	add( 'Discard', '', run( e => guard.discard( e ) ) );
-	if ( more > 0 ) add( 'Discard all', '', run( () => guard.discardAll( entries ) ) );
-	add( 'Later', 'work-later', function () { if ( promptEl === el ) promptEl = null; el.remove(); } );
+	const actions = document.createElement( 'div' );
+	actions.className = 'work-actions';
+	el.appendChild( actions );
 
+	function button( parent, label, className, handler, title ) {
+
+		const b = document.createElement( 'button' );
+		b.textContent = label;
+		if ( className ) b.className = className;
+		if ( title ) b.title = title;
+		b.addEventListener( 'click', handler );
+		parent.appendChild( b );
+		return b;
+
+	}
+
+	button( actions, 'Restore', 'work-primary', run( e => guard.recover( e ) ), 'Put the autosaved changes back on screen' );
+	button( actions, 'Not now', '', close, 'Keep the saved copy and ask again next time' );
+
+	// Deleting is the only destructive choice, so it is small, apart, and asks twice.
+	const footer = document.createElement( 'div' );
+	footer.className = 'work-footer';
+	el.appendChild( footer );
+
+	function confirmFirst( label, armedLabel, action ) {
+
+		const b = button( footer, label, '', function () {
+
+			if ( ! b.classList.contains( 'armed' ) ) {
+
+				b.classList.add( 'armed' );
+				b.textContent = armedLabel;
+				setTimeout( () => { b.classList.remove( 'armed' ); b.textContent = label; }, 4000 );
+				return;
+
+			}
+
+			run( action )();
+
+		} );
+
+	}
+
+	confirmFirst( 'Delete this copy', 'Click again to delete', e => guard.discard( e ) );
+	if ( more > 0 ) confirmFirst( `Delete all ${ more + 1 } copies`, 'Click again to delete', () => guard.discardAll( entries ) );
+
+	document.addEventListener( 'keydown', onKey );
 	document.body.appendChild( el );
 
 }

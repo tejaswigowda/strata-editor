@@ -5,7 +5,7 @@ import assert from 'node:assert';
 import {
 	hashString, workSnapshotString, hashWork, sourceKey, sourceLabel,
 	createDirtyTracker, decideRecovery, wouldClobberUnsaved, relativeTime, recoverPromptText,
-	describeChanges, sourceFile, recoverPrompt, currentHash
+	describeChanges, sourceFile, recoverPrompt, recoverDetails, currentHash
 } from '../workState.js';
 
 let pass = 0, fail = 0;
@@ -204,6 +204,15 @@ test( 'sourceFile and recoverPrompt', () => {
 		'Recover unsaved changes to pyth.json from 11 minutes ago — 3 objects edited, timeline changed? 2 older copies are also saved.' );
 	assert.strictEqual( recoverPrompt( { savedAt: now - 5 * 60000, now } ), 'Recover unsaved changes from 5 minutes ago?' );
 	assert.strictEqual( recoverPrompt( { savedAt: now, file: 'a.json', more: 1, now } ), 'Recover unsaved changes to a.json from just now? 1 older copy is also saved.' );
+
+} );
+
+test( 'recoverDetails splits the prompt into a title, a source line, one line per change and the other-copy count', () => {
+
+	const now = 1e12;
+	assert.deepStrictEqual( recoverDetails( { savedAt: now - 13000, file: 'one-neuron.json', changes: [ '11 objects edited', 'timeline changed' ], more: 2, now } ),
+		{ title: 'Restore your unsaved work?', source: 'one-neuron.json · saved 13 seconds ago', changes: [ '11 objects edited', 'Timeline changed' ], more: 2 } );
+	assert.strictEqual( recoverDetails( { savedAt: now, now } ).source, 'Untitled scene · saved just now' );
 
 } );
 
