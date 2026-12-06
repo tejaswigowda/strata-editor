@@ -823,6 +823,18 @@ Object.keys(COUNTS).length      // 9 rows
 <figcaption>150 seconds in: the count from 2 inputs to 10.</figcaption>
 </figure>
 
+<h2 id="why-it-matters">Why it matters: three Arizona strengths</h2>
+
+This is basic math, not a new product. But the same yes-or-no rule sits at the heart of three fields that Arizona and ASU are building up: computer chips, genes and biotech, and artificial intelligence.
+
+**1. Computer chips.** The rule a neuron follows can be built straight into a chip, as a "threshold gate." One threshold gate can do the work of several ordinary gates. At ASU, Sarma Vrudhula's research group has designed chips with these gates that use less power and less space. The project released a free list of every possible gate rule with up to 9 inputs, almost a billion of them, each with its exact settings. Chip designers can now test their design software against every case. It also counts exactly how many different 10-input gates there can be: about 1.4 trillion.
+
+That matters here. Arizona has become a center of the U.S. chip industry. ASU leads the Southwest Advanced Prototyping (SWAP) Hub, one of eight national Microelectronics Commons hubs that build chip technology and train the people who make it, and more than 4,600 ASU graduates work at Arizona chip companies such as Intel, TSMC, Microchip and Amkor. Free, complete data sets like this one give students and engineers real problems to learn on.
+
+**2. Genes and biotech.** Genes switch each other on and off, and scientists often model each switch with the same kind of weighted rule. In 2008, Gowda and Seungchan Kim, then a scientist at TGen, Phoenix's genomics institute, proposed using these weighted rules to model gene networks. Recent studies found that simple rules with equal weights do not describe real gene networks well, which makes the full set of weighted rules worth studying. The new list of every rule with up to 9 inputs gives biotech researchers a complete set to test their models against, instead of a guess. It is a research tool, not a treatment, but tools like this are how labs such as TGen turn huge amounts of genetic data into understanding.
+
+**3. Artificial intelligence and computing.** An artificial neuron is the smallest building block of AI. The new number tells us exactly what one neuron can and cannot do; the best formulas for estimating it are off by more than 100 times at ten inputs. The project also shows that a smarter method can beat a bigger computer. Most people would use graphics chips (GPUs) for a job this size, the hardware behind today's AI boom, which is expensive and hard to get. The first plan called for thousands of hours on top-end GPUs. Instead, a better method finished in about 137 hours on ordinary processors that Sol already had, about 30 times cheaper. As AI uses more and more energy and money, finding the smarter method first matters. AI is also Gowda's day-to-day work at ASU: he advises computer science PhD student Rajeev Goel, and the two were part of the ASU team behind DecompDreamer, an AI method for building 3D scenes that was published in 2026.
+
 <h2><span class="step">19</span> The close (153 – 161.7 s)</h2>
 
 <p class="lede">The camera pulls back to one wide frame, and &ldquo;11 inputs: ?&rdquo; appears under row 10: nobody knows yet. The film cuts to the end card, which fades in over three seconds and finishes inside the timeline.</p>
