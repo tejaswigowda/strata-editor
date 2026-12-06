@@ -161,7 +161,7 @@
 		"blurb": "Start from what a neuron is, turn yes and no into 1 and 0, build a truth table, and turn its rows into the corners of a square. Then show one neuron as a straight cut, the one pattern no cut can make and why, two neurons that do it together, the cube for three inputs, and the exact counts up to ten inputs, from the JS Shell.",
 		"thumb": "screenshots/thumbs/one-neuron.jpg",
 		"desc": "Build a 3 minute 43 second film in Strata from nothing: a neuron model, switches, a truth table whose rows fly to the corners of a square, a plane that is one neuron, the proof that no plane makes x or y but not both, two planes that do, a cube for three inputs and the table of exact counts, with eleven cameras, 33 subtitle cues, a closing look at why the count matters with animated chip, DNA and neural-net glyphs, and the Universal Timeline, all with the JS Shell.",
-		"embed": "#repo=tejaswigowda/test1@ec3b44884d39e88a5626f3c5d54578dec9ca2de6&file=one-neuron.json&present=true",
+		"embed": "#repo=tejaswigowda/test1@93e69f473f9cbffbee7578dd0029c492bb11b4e2&file=one-neuron.json&present=true",
 		"contributors": [
 			{
 				"name": "Tejaswi Gowda",
