@@ -160,8 +160,8 @@
 		"group": "Animation and rendering",
 		"blurb": "Start from what a neuron is, turn yes and no into 1 and 0, build a truth table, and turn its rows into the corners of a square. Then show one neuron as a straight cut, the one pattern no cut can make and why, two neurons that do it together, the cube for three inputs, and the exact counts up to ten inputs, from the JS Shell.",
 		"thumb": "screenshots/thumbs/one-neuron.jpg",
-		"desc": "Build a 3 minute 43 second film in Strata from nothing: a neuron model, switches, a truth table whose rows fly to the corners of a square, a plane that is one neuron, the proof that no plane makes x or y but not both, two planes that do, a cube for three inputs and the table of exact counts, with eleven cameras, 33 subtitle cues, a closing look at why the count matters with animated chip, DNA and neural-net glyphs, and the Universal Timeline, all with the JS Shell.",
-		"embed": "#repo=tejaswigowda/test1@a66e49456086083a0e69e3a901334584d264f909&file=one-neuron.json&present=true",
+		"desc": "Build a 3 minute 53 second film in Strata from nothing: a neuron model, switches, a truth table whose rows fly to the corners of a square, a plane that is one neuron, the proof that no plane makes x or y but not both, two planes that do, a cube for three inputs and the table of exact counts, with twelve cameras, 34 subtitle cues, English and Español narration, a deep neural network, a closing look at why the count matters with animated chip, DNA and neural-net glyphs, and the Universal Timeline, all with the JS Shell.",
+		"embed": "#repo=tejaswigowda/test1@31be7fe82e056fc5d8164303850c72c5834aad72&file=one-neuron.json&present=true",
 		"contributors": [
 			{
 				"name": "Tejaswi Gowda",
@@ -175,7 +175,10 @@
 			}
 		],
 		"assets": [],
-		"tools": []
+		"tools": [
+			{ "name": "dub.webcli.app", "licence": "GPL-3.0", "url": "https://dub.webcli.app/", "note": "Separate browser app, not bundled with Strata. The narration is synthetic speech." },
+			{ "name": "Kokoro", "licence": "Apache-2.0", "url": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX" }
+		]
 	},
 	{
 		"title": "Hardy–Weinberg as a square",

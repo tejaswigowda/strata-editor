@@ -2,7 +2,7 @@
 slug: one-neuron
 title: Show what one neuron can decide, in 3D
 status: published
-description: Start with what an artificial neuron is, turn yes and no into 1 and 0, build a truth table, and turn each row into a corner of a square. Then show one neuron as a straight cut, the one pattern no cut can make and why, two neurons that do it together, the cube for three inputs, and the exact counts up to ten inputs, with eleven cameras and 33 subtitle cues, all from the JS Shell.
+description: Start with what an artificial neuron is, turn yes and no into 1 and 0, build a truth table, and turn each row into a corner of a square. Then show one neuron as a straight cut, the one pattern no cut can make and why, two neurons that do it together, the cube for three inputs, and the exact counts up to ten inputs, with twelve cameras and 34 subtitle cues, English and Español narration, all from the JS Shell.
 image: asset:images/thumbs/one-neuron.jpg
 ---
 
@@ -12,9 +12,23 @@ image: asset:images/thumbs/one-neuron.jpg
 
 [All tutorials](https://strataeditor.dev/about/tutorials/)
 
-<div class="wc-embed allow-popups" title="Show what one neuron can decide, in 3D: interactive example"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1@a66e49456086083a0e69e3a901334584d264f909&amp;file=one-neuron.json&amp;present=true">Open embed</a></div>
+<h3 id="watch-the-film">Watch in English or Español</h3>
 
-<p class="tagline">A 3 minute 43 second film that starts from nothing: what an artificial neuron is, what a Boolean function and a truth table are, and how a truth table becomes corners of a square. Then it asks the one question the film is named for: how many different yes/no rules can one neuron compute? It shows a neuron as one straight cut, the one rule no cut can make and the reason, two neurons that make it together, the cube for three inputs, and the exact counts up to ten inputs. It is built by hand with the JS Shell. Open the <a href="https://strataeditor.dev/">editor</a>, load an empty scene, open the <strong>Shell</strong> tab and paste each block in order, or open the finished scene, <a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> (<a href="#open-finished">the last step</a>).</p>
+**One film, two narration tracks on the same timeline.** Each English line and its Spanish counterpart use the same cue window, not one after the other. Use **Audio** in the upper-right corner to choose **English** or **Español**; only the selected track plays. Use the **subtitles** control to choose either language independently or turn subtitles off.
+
+Both narrations were generated locally in [Dub WebCLI](https://dub.webcli.app/) using **Best · fp32**, the largest available Kokoro model file (326 MB): **Heart** for English and **Dora** for Spanish. Spanish uses Spanish phonemization, not an English voice reading Spanish text. WebGPU accelerates synthesis; these floating-point outputs are not claimed byte-identical across devices.
+
+![](video:videos/one-neuron@v3)
+
+[English timing report](asset:renders/one-neuron/narration/en.report.json) · [Spanish timing report](asset:renders/one-neuron/narration/es.report.json) · [English SRT](asset:renders/one-neuron/narration/en.srt) · [Spanish SRT](asset:renders/one-neuron/narration/es.srt). Each report records the model revision, voice, audio hash, and measured cue durations.
+
+**3:55.4**, 1080p at 30 fps (7,062 frames: the 233.4-second timeline plus a two-second hold). The Spanish is a hand translation written for the same windows; a native speaker has not reviewed it, and neither track has been listened to. Two earlier versions of this film are still in the renders repository (a tag never moves): `v1`, a silent render published by mistake, and `v2`, the old 82-second film. The film above is `v3`, made from the scene below.
+
+<h3 id="explore-the-scene">Explore the scene</h3>
+
+<div class="wc-embed allow-popups" title="Show what one neuron can decide, in 3D: interactive example"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1@31be7fe82e056fc5d8164303850c72c5834aad72&amp;file=one-neuron.json&amp;present=true">Open embed</a></div>
+
+<p class="tagline">A 3 minute 53 second film that starts from nothing: what an artificial neuron is, what a Boolean function and a truth table are, and how a truth table becomes corners of a square. Then it asks the one question the film is named for: how many different yes/no rules can one neuron compute? It shows a neuron as one straight cut, the one rule no cut can make and the reason, two neurons that make it together, the cube for three inputs, and the exact counts up to ten inputs. It is built by hand with the JS Shell. Open the <a href="https://strataeditor.dev/">editor</a>, load an empty scene, open the <strong>Shell</strong> tab and paste each block in order, or open the finished scene, <a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> (<a href="#open-finished">the last step</a>).</p>
 
 <h2 id="why-count">Why count what one neuron can do?</h2>
 
@@ -1086,51 +1100,106 @@ $S('#Eleven').nodes.length
 
 ```javascript
 setSubtitles([
-  { start: 1.0, end: 7.8, text: "Today's AI is built from one tiny part,\nrepeated millions of times: an artificial neuron." },
-  { start: 8.3, end: 14.9, text: "It weighs a few signals, adds them up,\nand answers one question: yes or no?" },
-  { start: 15.3, end: 20.1, text: "How many answers can one neuron give?\nLet's start in two-D." },
-  { start: 20.3, end: 28.0, text: "Start with yes and no as one and zero.\nGeorge Boole made logic into algebra in 1854." },
-  { start: 28.5, end: 34.5, text: "In 1937, Claude Shannon showed it describes switches.\nDigital computers grew from that." },
-  { start: 35.0, end: 41.8, text: "A truth table lists every way to set the inputs.\nTwo inputs give four rows." },
-  { start: 42.3, end: 48.7, text: "AND says yes only when both are one.\nIts answers fill the last column." },
-  { start: 49.2, end: 55.2, text: "Now turn each row into a place:\nthe four corners of a square." },
-  { start: 55.7, end: 62.1, text: "Every truth table lights up some corners.\nThere are sixteen ways to do it." },
-  { start: 62.6, end: 69.9, text: "A neuron is one straight cut.\nThe corners on the bright side are its yes answers." },
-  { start: 70.4, end: 75.9, text: "Move the cut for a different neuron:\nAND, OR, NOR and more." },
-  { start: 76.4, end: 81.0, text: "Fourteen of the sixteen\ncan be made with one cut." },
-  { start: 81.5, end: 87.9, text: "Now light two opposite corners:\nx or y, but not both. No cut works." },
-  { start: 88.4, end: 94.4, text: "Seen straight on, you can see why.\nBoth pairs share the same middle point." },
-  { start: 94.9, end: 100.4, text: "So no straight cut can split them.\nThat is a complete proof." },
-  { start: 100.9, end: 107.3, text: "In 1969, a famous book made this\nthe best-known limit of one neuron." },
-  { start: 107.8, end: 114.2, text: "Two neurons can do it together.\nThe corners between the two cuts light up." },
-  { start: 114.7, end: 120.6, text: "That is why real AI stacks neurons in layers.\nMany layers make a deep neural network." },
-  { start: 121.1, end: 128.7, text: "Deep learning means finding the weights, millions of them,\nby training the network on examples." },
-  { start: 129.4, end: 136.2, text: "With three inputs, the corners make a cube,\nand the cut becomes a tilted plane." },
-  { start: 136.7, end: 140, text: "Weights can differ.\nHere x counts twice." },
-  { start: 140.5, end: 147.8, text: "One plane can make a hundred and four\nof the two hundred and fifty-six patterns." },
-  { start: 148.3, end: 152.9, text: "Each new input doubles the corners,\nand the count explodes." },
-  { start: 153.4, end: 158, text: "Eight inputs were counted by 1970.\nNine took until 2006." },
-  { start: 158.5, end: 163.1, text: "Ten were counted in 2026:\nabout four point seven sextillion." },
-  { start: 163.6, end: 169.8, text: "This is basic math, not a new product.\nBut it touches three Arizona strengths." },
-  { start: 170.3, end: 177.8, text: "One neuron's rule can be built into a chip\nas a threshold gate: less power, less space." },
-  { start: 178.3, end: 186, text: "At ASU, Sarma Vrudhula's group designs these chips,\nand released every gate rule up to nine inputs." },
-  { start: 186.5, end: 194, text: "Genes switch each other on and off,\nand scientists model each switch with a weighted rule." },
-  { start: 194.5, end: 203, text: "The list gives biotech labs every rule to test models against.\nIt is a tool, not a treatment." },
-  { start: 203.5, end: 211.5, text: "A neuron is the smallest building block of AI,\nand now we know exactly what one can do." },
-  { start: 212, end: 221.4, text: "A smarter method finished in about a hundred and thirty-seven hours\non ordinary processors, about thirty times cheaper." },
-  { start: 222, end: 226.2, text: "Eleven inputs? Nobody knows yet.\nThe race is on." },
+  { start: 1, end: 8.2, text: "Today's AI is built from one tiny part,\nrepeated millions of times: an artificial neuron." },
+  { start: 8.3, end: 15.2, text: "It weighs a few signals, adds them up,\nand answers one question: yes or no?" },
+  { start: 15.3, end: 20.2, text: "How many answers can one neuron give?\nStart in two-D." },
+  { start: 20.3, end: 28.4, text: "Start with yes and no as one and zero.\nGeorge Boole made logic into algebra in 1854." },
+  { start: 28.5, end: 34.9, text: "In 1937, Shannon showed it describes switches.\nComputers grew from that." },
+  { start: 35, end: 42.2, text: "A truth table lists every way to set the inputs.\nTwo inputs give four rows." },
+  { start: 42.3, end: 49.1, text: "AND says yes only when both are one.\nIts answers fill the last column." },
+  { start: 49.2, end: 55.6, text: "Now turn each row into a place:\nthe four corners of a square." },
+  { start: 55.7, end: 62.5, text: "Every truth table lights up some corners.\nThere are sixteen ways to do it." },
+  { start: 62.6, end: 70.3, text: "A neuron is one straight cut.\nThe corners on the bright side are its yes answers." },
+  { start: 70.4, end: 76.3, text: "Move the cut for a different neuron:\nAND, OR, NOR and more." },
+  { start: 76.4, end: 81.4, text: "Fourteen of the sixteen\ncan be made with one cut." },
+  { start: 81.5, end: 88.3, text: "Now light two opposite corners:\nx or y, but not both. No cut works." },
+  { start: 88.4, end: 94.8, text: "Seen straight on, you can see why.\nBoth pairs share the same middle point." },
+  { start: 94.9, end: 100.8, text: "So no straight cut can split them.\nThat is a complete proof." },
+  { start: 100.9, end: 107.7, text: "In 1969, a famous book made this\nthe best-known limit of one neuron." },
+  { start: 107.8, end: 114.6, text: "Two neurons can do it together.\nThe corners between the two cuts light up." },
+  { start: 114.7, end: 121, text: "Real AI stacks neurons in layers.\nMany layers make a deep neural network." },
+  { start: 121.1, end: 129.3, text: "Deep learning means finding the weights, millions of them,\nby training the network on examples." },
+  { start: 129.4, end: 136.6, text: "With three inputs, the corners make a cube,\nand the cut becomes a tilted plane." },
+  { start: 136.7, end: 140.4, text: "Weights can differ:\nx counts twice." },
+  { start: 140.5, end: 148.2, text: "One plane can make a hundred and four\nof the two hundred and fifty-six patterns." },
+  { start: 148.3, end: 153.3, text: "Each new input doubles the corners,\nand the count explodes." },
+  { start: 153.4, end: 158.4, text: "Eight by 1970.\nNine by 2006." },
+  { start: 158.5, end: 163.5, text: "Ten, in 2026:\nabout four point seven sextillion." },
+  { start: 163.6, end: 170.2, text: "This is basic math, not a new product.\nBut it touches three Arizona strengths." },
+  { start: 170.3, end: 178.2, text: "One neuron's rule can be built into a chip\nas a threshold gate: less power, less space." },
+  { start: 178.3, end: 186.4, text: "At ASU, Sarma Vrudhula's group designs these chips,\nand released every gate rule up to nine inputs." },
+  { start: 186.5, end: 194.4, text: "Genes switch each other on and off,\nand scientists model each switch with a weighted rule." },
+  { start: 194.5, end: 203.4, text: "The list gives biotech labs every rule to test models against.\nIt is a tool, not a treatment." },
+  { start: 203.5, end: 211.9, text: "A neuron is the smallest building block of AI,\nand now we know exactly what one can do." },
+  { start: 212, end: 221.9, text: "A smarter method finished in about a hundred and thirty-seven hours\non ordinary processors, about thirty times cheaper." },
+  { start: 222, end: 226.6, text: "Eleven inputs?\nThe race is on." },
   { start: 226.7, end: 229.3, text: "Made with Strata." },
 ]).length   // 34
 ```
 
-<h2><span class="step">23</span> Render it</h2>
+<h3 id="dub">Say it in English and Español with Dub</h3>
+
+<p class="lede">The cues were written to be read aloud, so the next step is to hear whether each one fits its window. Dub does not translate: the Spanish below is written by hand, one line per English cue, with the <em>same</em> start and end times, so the two tracks share one set of windows. Keep the English and Spanish in separate SRT files (<strong>Export .srt</strong> in the Subtitles tab for the English; the Spanish file has the same timestamps).</p>
+
+<ol class="steps">
+	<li>Open <a href="https://dub.webcli.app/">dub.webcli.app</a> and load the English SRT. Pick <strong>Heart</strong>, <strong>Best · fp32</strong> and <strong>webgpu</strong>, and press <strong>Dub</strong>. The first run downloads the 326 MB model.</li>
+	<li>Read the result table, not just the green line. A cue passes when it has zero collisions <em>and</em> zero overruns; look at how much room is left in the tightest window. Download the WAV and the report.</li>
+	<li>Load the Spanish SRT, pick <strong>Dora</strong> with the same model and device, and repeat.</li>
+	<li>If a cue does not fit, change the words of that cue or move the beat it describes, then dub both languages again. A changed voice can outgrow a window that used to be valid.</li>
+</ol>
+
+<p class="lede"><strong>The conflict, and how it was resolved.</strong> The first pass failed in both languages: English had 7 overruns and 3 collisions, Spanish 8 overruns and 4 collisions. Heart reads about two and a half words a second, slower than the cues were written for, and Spanish runs longer than English. Two changes fixed it. Every window now ends 0.1 s before the next cue starts instead of 0.3 to 0.5 s early, which gives each cue that much more room and moves no beat. And seven cues were shortened in both languages (cues 3, 5, 18, 21, 24, 25 and 33; for example <em>In 1937, Claude Shannon showed it describes switches. Digital computers grew from that.</em> became <em>In 1937, Shannon showed it describes switches. Computers grew from that.</em>). The two English lines for cues 24 and 33 needed a second try: shorter wording alone did not shorten the speech, because the years are slow to read, so several phrasings were timed before one fit. The scene&#39;s subtitles carry the final English text. The table is the final pass: both tracks have no collisions and no overruns, and every cue has at least <strong>0.225 s</strong> to spare, the tightest being cue 3 in Español.</p>
+
+<table class="cuts">
+	<tr><th>Cue</th><th>Window (s)</th><th>Length (s)</th><th>English speech (s)</th><th>Español speech (s)</th><th>Least spare (s)</th><th>English / <em>Español</em></th></tr>
+	<tr><td>1</td><td>1 – 8.2</td><td>7.2</td><td>6.825</td><td>6.350</td><td>0.375</td><td>Today&#x27;s AI is built from one tiny part, repeated millions of times: an artificial neuron.<br><em>La IA de hoy se construye con una pieza diminuta, repetida millones de veces: una neurona artificial.</em></td></tr>
+	<tr><td>2</td><td>8.3 – 15.2</td><td>6.9</td><td>5.300</td><td>4.350</td><td>1.600</td><td>It weighs a few signals, adds them up, and answers one question: yes or no?<br><em>Pesa unas cuantas señales, las suma, y responde una pregunta: ¿sí o no?</em></td></tr>
+	<tr><td>3</td><td>15.3 – 20.2</td><td>4.9</td><td>4.500</td><td>4.675</td><td>0.225</td><td>How many answers can one neuron give? Start in two-D.<br><em>¿Cuántas respuestas da una neurona? Empecemos en dos dimensiones.</em></td></tr>
+	<tr><td>4</td><td>20.3 – 28.4</td><td>8.1</td><td>7.475</td><td>7.825</td><td>0.275</td><td>Start with yes and no as one and zero. George Boole made logic into algebra in 1854.<br><em>Empecemos con sí y no como uno y cero. George Boole convirtió la lógica en álgebra en mil ochocientos cincuenta y cuatro.</em></td></tr>
+	<tr><td>5</td><td>28.5 – 34.9</td><td>6.4</td><td>5.925</td><td>6.000</td><td>0.400</td><td>In 1937, Shannon showed it describes switches. Computers grew from that.<br><em>En mil novecientos treinta y siete, Shannon lo aplicó a interruptores. Nacieron las computadoras.</em></td></tr>
+	<tr><td>6</td><td>35 – 42.2</td><td>7.2</td><td>5.825</td><td>6.425</td><td>0.775</td><td>A truth table lists every way to set the inputs. Two inputs give four rows.<br><em>Una tabla de verdad enumera todas las formas de fijar las entradas. Dos entradas dan cuatro filas.</em></td></tr>
+	<tr><td>7</td><td>42.3 – 49.1</td><td>6.8</td><td>5.275</td><td>6.225</td><td>0.575</td><td>AND says yes only when both are one. Its answers fill the last column.<br><em>La operación Y dice que sí solo cuando ambas son uno. Sus respuestas llenan la última columna.</em></td></tr>
+	<tr><td>8</td><td>49.2 – 55.6</td><td>6.4</td><td>4.225</td><td>4.325</td><td>2.075</td><td>Now turn each row into a place: the four corners of a square.<br><em>Ahora convierte cada fila en un lugar: las cuatro esquinas de un cuadrado.</em></td></tr>
+	<tr><td>9</td><td>55.7 – 62.5</td><td>6.8</td><td>5.250</td><td>5.350</td><td>1.450</td><td>Every truth table lights up some corners. There are sixteen ways to do it.<br><em>Cada tabla de verdad ilumina algunas esquinas. Hay dieciséis maneras de hacerlo.</em></td></tr>
+	<tr><td>10</td><td>62.6 – 70.3</td><td>7.7</td><td>5.725</td><td>5.700</td><td>1.975</td><td>A neuron is one straight cut. The corners on the bright side are its yes answers.<br><em>Una neurona es un corte recto. Las esquinas del lado brillante son sus respuestas sí.</em></td></tr>
+	<tr><td>11</td><td>70.4 – 76.3</td><td>5.9</td><td>4.225</td><td>4.175</td><td>1.675</td><td>Move the cut for a different neuron: AND, OR, NOR and more.<br><em>Mueve el corte y tendrás otra neurona: AND, OR, NOR y más.</em></td></tr>
+	<tr><td>12</td><td>76.4 – 81.4</td><td>5</td><td>3.725</td><td>3.775</td><td>1.225</td><td>Fourteen of the sixteen can be made with one cut.<br><em>Catorce de las dieciséis se pueden hacer con un solo corte.</em></td></tr>
+	<tr><td>13</td><td>81.5 – 88.3</td><td>6.8</td><td>6.075</td><td>5.700</td><td>0.725</td><td>Now light two opposite corners: x or y, but not both. No cut works.<br><em>Ahora ilumina dos esquinas opuestas: x o y, pero no ambas. Ningún corte funciona.</em></td></tr>
+	<tr><td>14</td><td>88.4 – 94.8</td><td>6.4</td><td>5.250</td><td>5.375</td><td>1.025</td><td>Seen straight on, you can see why. Both pairs share the same middle point.<br><em>Visto de frente, se entiende por qué. Ambos pares comparten el mismo punto medio.</em></td></tr>
+	<tr><td>15</td><td>94.9 – 100.8</td><td>5.9</td><td>4.325</td><td>5.175</td><td>0.725</td><td>So no straight cut can split them. That is a complete proof.<br><em>Así que ningún corte recto puede separarlos. Esa es una prueba completa.</em></td></tr>
+	<tr><td>16</td><td>100.9 – 107.7</td><td>6.8</td><td>5.825</td><td>6.300</td><td>0.500</td><td>In 1969, a famous book made this the best-known limit of one neuron.<br><em>En mil novecientos sesenta y nueve, un libro famoso lo convirtió en el límite más conocido de una neurona.</em></td></tr>
+	<tr><td>17</td><td>107.8 – 114.6</td><td>6.8</td><td>5.150</td><td>5.375</td><td>1.425</td><td>Two neurons can do it together. The corners between the two cuts light up.<br><em>Dos neuronas pueden hacerlo juntas. Se iluminan las esquinas entre los dos cortes.</em></td></tr>
+	<tr><td>18</td><td>114.7 – 121</td><td>6.3</td><td>5.725</td><td>5.850</td><td>0.450</td><td>Real AI stacks neurons in layers. Many layers make a deep neural network.<br><em>La IA real apila neuronas en capas. Muchas capas forman una red neuronal profunda.</em></td></tr>
+	<tr><td>19</td><td>121.1 – 129.3</td><td>8.2</td><td>6.025</td><td>6.475</td><td>1.725</td><td>Deep learning means finding the weights, millions of them, by training the network on examples.<br><em>El aprendizaje profundo consiste en encontrar los pesos, millones de ellos, entrenando la red con ejemplos.</em></td></tr>
+	<tr><td>20</td><td>129.4 – 136.6</td><td>7.2</td><td>5.225</td><td>5.375</td><td>1.825</td><td>With three inputs, the corners make a cube, and the cut becomes a tilted plane.<br><em>Con tres entradas, las esquinas forman un cubo, y el corte se vuelve un plano inclinado.</em></td></tr>
+	<tr><td>21</td><td>136.7 – 140.4</td><td>3.7</td><td>2.875</td><td>3.100</td><td>0.600</td><td>Weights can differ: x counts twice.<br><em>Los pesos pueden diferir: x cuenta el doble.</em></td></tr>
+	<tr><td>22</td><td>140.5 – 148.2</td><td>7.7</td><td>5.125</td><td>4.550</td><td>2.575</td><td>One plane can make a hundred and four of the two hundred and fifty-six patterns.<br><em>Un plano puede hacer ciento cuatro de los doscientos cincuenta y seis patrones.</em></td></tr>
+	<tr><td>23</td><td>148.3 – 153.3</td><td>5</td><td>3.900</td><td>3.900</td><td>1.100</td><td>Each new input doubles the corners, and the count explodes.<br><em>Cada nueva entrada duplica las esquinas, y la cuenta se dispara.</em></td></tr>
+	<tr><td>24</td><td>153.4 – 158.4</td><td>5</td><td>4.500</td><td>4.675</td><td>0.325</td><td>Eight by 1970. Nine by 2006.<br><em>Ocho entradas, en mil novecientos setenta. Nueve, en dos mil seis.</em></td></tr>
+	<tr><td>25</td><td>158.5 – 163.5</td><td>5</td><td>4.575</td><td>4.275</td><td>0.425</td><td>Ten, in 2026: about four point seven sextillion.<br><em>Diez, en dos mil veintiséis: unos cuatro mil setecientos trillones.</em></td></tr>
+	<tr><td>26</td><td>163.6 – 170.2</td><td>6.6</td><td>5.700</td><td>5.675</td><td>0.900</td><td>This is basic math, not a new product. But it touches three Arizona strengths.<br><em>Esto es matemática básica, no un producto nuevo. Pero toca tres fortalezas de Arizona.</em></td></tr>
+	<tr><td>27</td><td>170.3 – 178.2</td><td>7.9</td><td>5.875</td><td>6.775</td><td>1.125</td><td>One neuron&#x27;s rule can be built into a chip as a threshold gate: less power, less space.<br><em>La regla de una neurona se puede integrar en un chip como una compuerta de umbral: menos energía, menos espacio.</em></td></tr>
+	<tr><td>28</td><td>178.3 – 186.4</td><td>8.1</td><td>6.750</td><td>7.025</td><td>1.075</td><td>At ASU, Sarma Vrudhula&#x27;s group designs these chips, and released every gate rule up to nine inputs.<br><em>En ASU, el grupo de Sarma Vrudhula diseña estos chips y publicó todas las reglas de compuerta de hasta nueve entradas.</em></td></tr>
+	<tr><td>29</td><td>186.5 – 194.4</td><td>7.9</td><td>5.700</td><td>6.725</td><td>1.175</td><td>Genes switch each other on and off, and scientists model each switch with a weighted rule.<br><em>Los genes se activan y desactivan entre sí, y los científicos modelan cada interruptor con una regla ponderada.</em></td></tr>
+	<tr><td>30</td><td>194.5 – 203.4</td><td>8.9</td><td>7.000</td><td>7.850</td><td>1.050</td><td>The list gives biotech labs every rule to test models against. It is a tool, not a treatment.<br><em>La lista da a los laboratorios de biotecnología todas las reglas para probar sus modelos. Es una herramienta, no un tratamiento.</em></td></tr>
+	<tr><td>31</td><td>203.5 – 211.9</td><td>8.4</td><td>6.100</td><td>5.950</td><td>2.300</td><td>A neuron is the smallest building block of AI, and now we know exactly what one can do.<br><em>Una neurona es el bloque más pequeño de la IA, y ahora sabemos exactamente qué puede hacer una.</em></td></tr>
+	<tr><td>32</td><td>212 – 221.9</td><td>9.9</td><td>7.850</td><td>7.725</td><td>2.050</td><td>A smarter method finished in about a hundred and thirty-seven hours on ordinary processors, about thirty times cheaper.<br><em>Un método más inteligente terminó en unas ciento treinta y siete horas con procesadores comunes, unas treinta veces más barato.</em></td></tr>
+	<tr><td>33</td><td>222 – 226.6</td><td>4.6</td><td>3.575</td><td>4.075</td><td>0.525</td><td>Eleven inputs? The race is on.<br><em>¿Once entradas? Nadie lo sabe. La carrera empieza.</em></td></tr>
+	<tr><td>34</td><td>226.7 – 229.3</td><td>2.6</td><td>1.750</td><td>1.425</td><td>0.850</td><td>Made with Strata.<br><em>Hecho con Strata.</em></td></tr>
+</table>
+
+<h2><span class="step">23</span> Render it and publish it</h2>
 
 <ol class="steps">
 	<li>Open the <strong>Render</strong> tab. The Camera Sequence already holds the twelve shots from step 9.</li>
-	<li>Pick 1920 × 1080 and 30 fps, leave the mode on <strong>Render (offline)</strong>, and click <strong>Render &amp; Export</strong>. The render is 235.4 seconds long: the timeline plus a two-second hold.</li>
+	<li>Pick <strong>1920 × 1080</strong> and <strong>30 fps</strong>, leave the mode on <strong>Render (offline)</strong> and <strong>Hard-burn</strong> off (the captions travel as separate English and Spanish tracks), and click <strong>Render &amp; Export</strong>. Offline means every frame is drawn, so it takes as long as it takes: 7,062 frames here, the 233.4-second timeline plus a two-second hold.</li>
+	<li>Commit the scene from the Git tab if the editor says it has uncommitted changes: a render can only name the commit it came from when the scene is committed, and saving the render settings counts as a change. Here that commit is <code>31be7fe</code>.</li>
+	<li>In the <strong>Publish this render</strong> panel under the render, load the English WAV as the narration, the Spanish WAV as the alternate narration (language code <code>es</code>), and the two SRT files as the default and alternate subtitles. Type <code>tejaswigowda/renders</code> as the repository. Press <strong>Prepare publish</strong> and read the file list: it should include <code>audio/</code>, <code>audio/es/</code>, <code>subs/en/</code> and <code>subs/es/</code> next to the three picture sizes (here 220 files, 178 MB). Then press <strong>Publish</strong>.</li>
 </ol>
 
-<div class="note"><strong>Not rendered yet.</strong> This version of the film has not been rendered, narrated or published. The cues have not been run through a text-to-speech tool or translated, so there is no audio and no Spanish track yet.</div>
+<div class="note"><strong>Two things that went wrong on an earlier film, so you can avoid them.</strong> <strong>Render &amp; publish</strong> publishes the moment the set is prepared, with no narration unless the scene itself declares one; that is how a silent <code>v1</code> was published. Use <strong>Render &amp; Export</strong> first, attach the narration, then publish. And the narration is encoded to AAC, which needs a browser that can also <em>decode</em> AAC: the embedded browser in VS Code cannot, so Strata refuses; this publish was made from desktop Chrome. The scene must also be loaded from a branch (not a pinned commit) so a render can name the commit it came from, and the published <code>render.json</code> records it.</div>
+
+<p class="lede">The film is then served as a master playlist with English and Spanish audio, English and Spanish subtitles and three picture sizes (1080p, 720p, 480p), as the player at the top of this page shows. The narration reports and SRT files are kept next to it in <code>tejaswigowda/renders</code> under <code>one-neuron/narration/</code>.</p>
 
 <h2><span class="step">24</span> Name and class everything</h2>
 
@@ -1150,11 +1219,11 @@ requireLabels(true)      // from here on a commit is refused while anything is u
 
 <h2 id="open-finished"><span class="step">25</span> Open the finished scene</h2>
 
-<p class="lede"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> in <code>tejaswigowda/test1</code> is the scene these blocks build: 298 objects, twelve cameras and twelve shots, 34 subtitle cues and a 233.4-second timeline. Open it, then scrub the Animations tab: at 9 s the inputs appear, at 13 s the neuron says yes, at 47 s the AND column fills in, at 57 s the AND corner is lit, at 72 s OR lights three corners, at 100 s the two diagonals cross, at 112 s two planes light the corners between them, at 120 s the deep network has its title and a wave of glow runs through it, at 138 s x counts twice, from 158 s the ten-input row is on the table, at 190 s the helix is turning, and at 208 s a wave of glow runs through the net. The player at the top is pinned to commit <code>a66e494</code>, which never goes stale; the link above reads the branch head.</p>
+<p class="lede"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> in <code>tejaswigowda/test1</code> is the scene these blocks build: 298 objects, twelve cameras and twelve shots, 34 subtitle cues and a 233.4-second timeline. Open it, then scrub the Animations tab: at 9 s the inputs appear, at 13 s the neuron says yes, at 47 s the AND column fills in, at 57 s the AND corner is lit, at 72 s OR lights three corners, at 100 s the two diagonals cross, at 112 s two planes light the corners between them, at 120 s the deep network has its title and a wave of glow runs through it, at 138 s x counts twice, from 158 s the ten-input row is on the table, at 190 s the helix is turning, and at 208 s a wave of glow runs through the net. The scene embed near the top is pinned to commit <code>31be7fe</code>, which never goes stale; the link above reads the branch head.</p>
 
-<div class="note"><strong>What was checked, and what differs.</strong> Every block on this page was pasted, one paste at a time, in this order, into an empty scene in the editor (run headless in Chrome), with the Text stencil and the Call card stencil clicked where the text says so. Every block ran without an error, <code>lint()</code> reported nothing, and the scene was saved with <code>editor.toJSON()</code> and loaded again into a fresh editor with the same 298 objects, 12 shots, 34 cues and a 233.4-second timeline. The truth-table answer column was checked against the lit corners, from the saved timeline, once the picture had settled for: AND, OR, NOR, x, x &gt; y, x or y but not both, the two planes together, and all four cube neurons; every one matched. The screenshots are frames of the committed scene at 19, 25, 45, 56, 72, 100, 112, 120, 138, 160, 190 and 208 s, seen through the camera the sequence uses at that time. Which corners light for each rule was also checked outside the editor: an exhaustive search over small integer weights gives exactly 14 patterns for two inputs and 104 for three, and the page&#39;s tables were generated by that same search. Not done: the film was not rendered to a video, no narration or translation was made, and the cues were not tried against a voice. Two small differences from the plan this film was built from: the neuron is made of separate named parts instead of one group, so the whole of it can be faded by a class; and the cube camera turns about 35° around the cube instead of 60°, because the labels stay in one plane and become unreadable at steeper angles.</div>
+<div class="note"><strong>What was checked, and what differs.</strong> Every block on this page was pasted, one paste at a time, in this order, into an empty scene in the editor (run headless in Chrome), with the Text stencil and the Call card stencil clicked where the text says so. Every block ran without an error, <code>lint()</code> reported nothing, and the scene was saved with <code>editor.toJSON()</code> and loaded again into a fresh editor with the same 298 objects, 12 shots, 34 cues and a 233.4-second timeline. The truth-table answer column was checked against the lit corners, from the saved timeline, once the picture had settled for: AND, OR, NOR, x, x &gt; y, x or y but not both, the two planes together, and all four cube neurons; every one matched. The screenshots are frames of the committed scene at 19, 25, 45, 56, 72, 100, 112, 120, 138, 160, 190 and 208 s, seen through the camera the sequence uses at that time. Which corners light for each rule was also checked outside the editor: an exhaustive search over small integer weights gives exactly 14 patterns for two inputs and 104 for three, and the page&#39;s tables were generated by that same search. The film was then dubbed in English and Español (every cue fits its window, see the Dub section), rendered at 1920 × 1080 and 30 fps and published as <code>one-neuron/v3</code>. Not done: the render has not been watched through, neither narration has been listened to, and no native Spanish speaker has read the translation. Two small differences from the plan this film was built from: the neuron is made of separate named parts instead of one group, so the whole of it can be faded by a class; and the cube camera turns about 35° around the cube instead of 60°, because the labels stay in one plane and become unreadable at steeper angles.</div>
 
-<div class="note" id="film-contract"><strong>The film&#39;s contract.</strong> <em>Units:</em> none: the corners are 0/1 inputs drawn at ±1.6. <em>Claims:</em> the counts in the table are OEIS A000609 (two inputs to nine from the published sequence; ten from arXiv:2612.02719, approved in the OEIS in December 2026). Eight inputs were counted by 1970 (Muroga, Tsuboi and Baugh) and nine in 2006 (Gruzling). The no-cut argument for x-or-y-but-not-both is a complete proof for two inputs. The 1969 label refers to Minsky and Papert&#39;s <em>Perceptrons</em>; the film says only that the book made this the best-known limit of one neuron. <em>Render:</em> none yet for this version of the film. <em>Addressable:</em> every object has a name and at least one class, and the scene is marked with <code>requireLabels</code>.</div>
+<div class="note" id="film-contract"><strong>The film&#39;s contract.</strong> <em>Units:</em> none: the corners are 0/1 inputs drawn at ±1.6. <em>Claims:</em> the counts in the table are OEIS A000609 (two inputs to nine from the published sequence; ten from arXiv:2612.02719, approved in the OEIS in December 2026). Eight inputs were counted by 1970 (Muroga, Tsuboi and Baugh) and nine in 2006 (Gruzling). The no-cut argument for x-or-y-but-not-both is a complete proof for two inputs. The 1969 label refers to Minsky and Papert&#39;s <em>Perceptrons</em>; the film says only that the book made this the best-known limit of one neuron. <em>Render:</em> <code>one-neuron/v3</code> in <code>tejaswigowda/renders</code>, 1920 × 1080 at 30 fps (7,062 frames, 235.4 s) with English and Español narration and subtitles; made from scene commit <code>31be7fe</code>. <em>Addressable:</em> every object has a name and at least one class, and the scene is marked with <code>requireLabels</code>.</div>
 
 <section class="credits" id="credits">
 	<h2>Credits and licences</h2>
@@ -1165,7 +1234,10 @@ requireLabels(true)      // from here on a commit is refused while anything is u
 	<h3>Assets</h3>
 	<p>None used.</p>
 	<h3>Tools</h3>
-	<p>None used.</p>
+	<ul>
+		<li><a href="https://dub.webcli.app/">dub.webcli.app</a> <span class="lic">(GPL-3.0)</span> Separate browser app, not bundled with Strata. The narration is synthetic speech.</li>
+		<li><a href="https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX">Kokoro</a> <span class="lic">(Apache-2.0)</span></li>
+	</ul>
 </section>
 
 <div class="tutorial-footer">
