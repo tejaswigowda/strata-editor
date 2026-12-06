@@ -12,7 +12,7 @@ image: asset:images/thumbs/one-neuron.jpg
 
 [All tutorials](https://strataeditor.dev/about/tutorials/)
 
-<div class="wc-embed allow-popups" title="Show what one neuron can decide, in 3D: interactive example"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1@1663cb08c4e8a7c4a09a855f0800196a92879b88&amp;file=one-neuron.json&amp;present=true">Open embed</a></div>
+<div class="wc-embed allow-popups" title="Show what one neuron can decide, in 3D: interactive example"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1@a66e49456086083a0e69e3a901334584d264f909&amp;file=one-neuron.json&amp;present=true">Open embed</a></div>
 
 <p class="tagline">A 3 minute 43 second film that starts from nothing: what an artificial neuron is, what a Boolean function and a truth table are, and how a truth table becomes corners of a square. Then it asks the one question the film is named for: how many different yes/no rules can one neuron compute? It shows a neuron as one straight cut, the one rule no cut can make and the reason, two neurons that make it together, the cube for three inputs, and the exact counts up to ten inputs. It is built by hand with the JS Shell. Open the <a href="https://strataeditor.dev/">editor</a>, load an empty scene, open the <strong>Shell</strong> tab and paste each block in order, or open the finished scene, <a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> (<a href="#open-finished">the last step</a>).</p>
 
@@ -412,7 +412,7 @@ for (const [k, x] of [['X', -8.8], ['Y', -6.9]]) {
   add(new THREE.BoxGeometry(1.4, 0.8, 0.06), 'Sw' + k + 'On', CORAL, [x, 3.1, -0.02], { emissiveIntensity: 0.6, opacity: 0, className: 'logic' });
 }
 // the bar that steps down the truth table, one row at a time
-add(new THREE.BoxGeometry(4.2, 0.5, 0.05), 'RowBar', BODY, [-7.2, 1.25, -0.1], { emissive: 0x4fa8e0, emissiveIntensity: 0.25, opacity: 0, className: 'truthtable' });
+add(new THREE.BoxGeometry(3.8, 0.5, 0.05), 'RowBar', BODY, [-7.4, 1.38, -0.1], { emissive: 0x4fa8e0, emissiveIntensity: 0.25, opacity: 0, className: 'truthtable' });
 $S('.neuron, .logic').nodes.length
 ```
 
@@ -553,7 +553,7 @@ if (!window.NL || !window.SW) throw new Error('Paste steps 4 and 10 first: they 
 // 35 - 49 s: a truth table lists every way to set the inputs. Four rows appear one by one (and the switches follow),
 // then a bar steps down the rows and the AND column fills in, 0 0 0 1, one row per 1.2 s.
 const fade = { transition: 'fade', dur: 400 };
-const ROWS = [[0, 0], [0, 1], [1, 0], [1, 1]], ROWY = r => 1.25 - 0.56 * r;
+const ROWS = [[0, 0], [0, 1], [1, 0], [1, 1]], ROWY = r => 1.25 - 0.56 * r, BAR = r => [-7.4, ROWY(r) + 0.13, -0.1];      // the bar sits a little above the rows' origin, level with the digits
 $S('#Title').at(35).change('A truth table', { transition: 'fade', dur: 500 });
 $S('#tt-h-c0').at(35.4).change('x', fade);
 $S('#tt-h-c1').at(35.4).change('y', fade);
@@ -571,7 +571,7 @@ $S('#RowBar').at(43.0).fade(0, 0.16, 0.4);
 const AND = [0, 0, 0, 1];
 ROWS.forEach(([x, y], r) => {
   const at = 43.2 + 1.2 * r;
-  if (r > 0) $S('#RowBar').at(at).animate({ to: { position: [-7.2, ROWY(r), -0.1] } }, 400, 'ease-in-out');
+  if (r > 0) $S('#RowBar').at(at).animate({ to: { position: BAR(r) } }, 400, 'ease-in-out');
   SW.set(at, x, y);
   $S('#tt-r' + r + '-c3').at(at + 0.3).change(String(AND[r]), fade);
   NL.col[r] = String(AND[r]);
@@ -1150,7 +1150,7 @@ requireLabels(true)      // from here on a commit is refused while anything is u
 
 <h2 id="open-finished"><span class="step">25</span> Open the finished scene</h2>
 
-<p class="lede"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> in <code>tejaswigowda/test1</code> is the scene these blocks build: 298 objects, twelve cameras and twelve shots, 34 subtitle cues and a 233.4-second timeline. Open it, then scrub the Animations tab: at 9 s the inputs appear, at 13 s the neuron says yes, at 47 s the AND column fills in, at 57 s the AND corner is lit, at 72 s OR lights three corners, at 100 s the two diagonals cross, at 112 s two planes light the corners between them, at 120 s the deep network has its title and a wave of glow runs through it, at 138 s x counts twice, from 158 s the ten-input row is on the table, at 190 s the helix is turning, and at 208 s a wave of glow runs through the net. The player at the top is pinned to commit <code>1663cb0</code>, which never goes stale; the link above reads the branch head.</p>
+<p class="lede"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> in <code>tejaswigowda/test1</code> is the scene these blocks build: 298 objects, twelve cameras and twelve shots, 34 subtitle cues and a 233.4-second timeline. Open it, then scrub the Animations tab: at 9 s the inputs appear, at 13 s the neuron says yes, at 47 s the AND column fills in, at 57 s the AND corner is lit, at 72 s OR lights three corners, at 100 s the two diagonals cross, at 112 s two planes light the corners between them, at 120 s the deep network has its title and a wave of glow runs through it, at 138 s x counts twice, from 158 s the ten-input row is on the table, at 190 s the helix is turning, and at 208 s a wave of glow runs through the net. The player at the top is pinned to commit <code>a66e494</code>, which never goes stale; the link above reads the branch head.</p>
 
 <div class="note"><strong>What was checked, and what differs.</strong> Every block on this page was pasted, one paste at a time, in this order, into an empty scene in the editor (run headless in Chrome), with the Text stencil and the Call card stencil clicked where the text says so. Every block ran without an error, <code>lint()</code> reported nothing, and the scene was saved with <code>editor.toJSON()</code> and loaded again into a fresh editor with the same 298 objects, 12 shots, 34 cues and a 233.4-second timeline. The truth-table answer column was checked against the lit corners, from the saved timeline, once the picture had settled for: AND, OR, NOR, x, x &gt; y, x or y but not both, the two planes together, and all four cube neurons; every one matched. The screenshots are frames of the committed scene at 19, 25, 45, 56, 72, 100, 112, 120, 138, 160, 190 and 208 s, seen through the camera the sequence uses at that time. Which corners light for each rule was also checked outside the editor: an exhaustive search over small integer weights gives exactly 14 patterns for two inputs and 104 for three, and the page&#39;s tables were generated by that same search. Not done: the film was not rendered to a video, no narration or translation was made, and the cues were not tried against a voice. Two small differences from the plan this film was built from: the neuron is made of separate named parts instead of one group, so the whole of it can be faded by a class; and the cube camera turns about 35° around the cube instead of 60°, because the labels stay in one plane and become unreadable at steeper angles.</div>
 
