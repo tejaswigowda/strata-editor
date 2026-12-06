@@ -12,7 +12,7 @@ image: asset:images/thumbs/one-neuron.jpg
 
 [All tutorials](https://strataeditor.dev/about/tutorials/)
 
-<div class="wc-embed allow-popups" title="Show what one neuron can decide, in 3D: interactive example"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1@93e69f473f9cbffbee7578dd0029c492bb11b4e2&amp;file=one-neuron.json&amp;present=true">Open embed</a></div>
+<div class="wc-embed allow-popups" title="Show what one neuron can decide, in 3D: interactive example"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1@1663cb08c4e8a7c4a09a855f0800196a92879b88&amp;file=one-neuron.json&amp;present=true">Open embed</a></div>
 
 <p class="tagline">A 3 minute 43 second film that starts from nothing: what an artificial neuron is, what a Boolean function and a truth table are, and how a truth table becomes corners of a square. Then it asks the one question the film is named for: how many different yes/no rules can one neuron compute? It shows a neuron as one straight cut, the one rule no cut can make and the reason, two neurons that make it together, the cube for three inputs, and the exact counts up to ten inputs. It is built by hand with the JS Shell. Open the <a href="https://strataeditor.dev/">editor</a>, load an empty scene, open the <strong>Shell</strong> tab and paste each block in order, or open the finished scene, <a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> (<a href="#open-finished">the last step</a>).</p>
 
@@ -72,9 +72,9 @@ image: asset:images/thumbs/one-neuron.jpg
 
 14 of the 16 have a neuron. XOR and XNOR do not; the XOR step below shows why.
 
-<h2><span class="step">1</span> The plan: eleven beats</h2>
+<h2><span class="step">1</span> The plan: twelve beats</h2>
 
-<p class="lede">The film is eleven beats, each tied to one idea and one camera. The timeline is 223.4 seconds; the last subtitle ends at 219.3 s, before it does.</p>
+<p class="lede">The film is twelve beats, each tied to one idea and one camera. The timeline is 233.4 seconds; the last subtitle ends at 229.3 s, before it does.</p>
 
 <table class="cuts">
 	<tr><th>Time (s)</th><th>Beat</th><th>What the viewer should understand</th></tr>
@@ -84,11 +84,12 @@ image: asset:images/thumbs/one-neuron.jpg
 	<tr><td>49 – 62</td><td>Rows become corners</td><td>Each row is a corner, and a truth table lights some of them: 16 ways.</td></tr>
 	<tr><td>62 – 81</td><td>The cut</td><td>A neuron is one straight cut; moving it makes a different neuron: 14 of the 16.</td></tr>
 	<tr><td>81 – 107</td><td>The pattern no cut can make</td><td>x or y but not both; the diagonals share a middle point; the 1969 book.</td></tr>
-	<tr><td>107 – 119</td><td>Two neurons</td><td>Two cuts together make it, so AI stacks neurons in layers.</td></tr>
-	<tr><td>119 – 138</td><td>A cube</td><td>Three inputs; weights can differ; 104 of the 256 patterns.</td></tr>
-	<tr><td>138 – 153</td><td>The count</td><td>The count explodes: 1970, 2006, 2026.</td></tr>
-	<tr><td>153 – 212</td><td>Why it matters</td><td>The same rule reaches three Arizona strengths: chips, genes and AI.</td></tr>
-	<tr><td>212 – 223.4</td><td>The close</td><td>Eleven inputs are not counted yet; cut to the end card.</td></tr>
+	<tr><td>107 – 114.7</td><td>Two neurons</td><td>Two cuts together make it, so AI stacks neurons in layers.</td></tr>
+	<tr><td>114.7 – 129</td><td>Deep networks</td><td>Many layers of these neurons make a deep neural network; deep learning is finding the weights by training.</td></tr>
+	<tr><td>129 – 148</td><td>A cube</td><td>Three inputs; weights can differ; 104 of the 256 patterns.</td></tr>
+	<tr><td>148 – 163</td><td>The count</td><td>The count explodes: 1970, 2006, 2026.</td></tr>
+	<tr><td>163 – 222</td><td>Why it matters</td><td>The same rule reaches three Arizona strengths: chips, genes and AI.</td></tr>
+	<tr><td>222 – 233.4</td><td>The close</td><td>Eleven inputs are not counted yet; cut to the end card.</td></tr>
 </table>
 
 Cameras cut between beats and cross-fade only into the end card. Everything below is a paste into the Shell, in order, into a scene that is empty.
@@ -132,7 +133,7 @@ $S('#KeyLight, #FillLight').addClass('light').nodes.length      // 2
 
 <h2><span class="step">3</span> The corners and the edges</h2>
 
-<p class="lede">One loop builds the eight corners. A corner is a group named after its inputs, <code>c101</code> for x = 1, y = 0, z = 1, holding two spheres: a grey one that is always there and a slightly bigger coral one that fades in when the corner is lit. The film starts with two inputs, so all eight corners start on the front face (z = 1): the four back corners wait there, invisible, and slide back in step 17. A thin rod joins every two corners that differ in one input; the four on the front face are there from the start, and the other eight are built where they will be once the cube has grown, at opacity 0.</p>
+<p class="lede">One loop builds the eight corners. A corner is a group named after its inputs, <code>c101</code> for x = 1, y = 0, z = 1, holding two spheres: a grey one that is always there and a slightly bigger coral one that fades in when the corner is lit. The film starts with two inputs, so all eight corners start on the front face (z = 1): the four back corners wait there, invisible, and slide back in step 18. A thin rod joins every two corners that differ in one input; the four on the front face are there from the start, and the other eight are built where they will be once the cube has grown, at opacity 0.</p>
 
 ```javascript
 // the corners: one for each way of setting the inputs x, y and z to 0 or 1. A corner is a group named after its bits
@@ -241,13 +242,13 @@ window.NL = {
 NL.pose([1, 1, 0], 1)      // the AND neuron's plane: position and rotation (degrees)
 ```
 
-<h2><span class="step">5</span> Eleven cameras</h2>
+<h2><span class="step">5</span> Twelve cameras</h2>
 
-<p class="lede">Each idea gets a camera that does one thing. <code>K(t, az, r, y, aim)</code> is a key on an orbit; <code>move(cam, keys)</code> hands the keys to the camera, smoothed. The first and last key of every move are held for half a second, so every move starts and stops gently. The neuron camera pushes in; the board camera is locked off, because text is being read; the reveal camera orbits while the row tags travel to the corners; the cut camera drifts and pushes in; the proof camera looks <em>straight along the square&#39;s normal</em>, so the plane is a line and the square a flat diagram; the layers camera starts straight on and orbits to show two separate planes; the cube camera cranes up and around; the table camera dollies down the rows and stops on row 10; the cards camera trucks along three stations far behind the scene, turning to look ahead as it goes (a pan) and pushing in while each card is read; the wide camera pulls back; and the end-card camera starts on that wide frame, pans across the room to the left-hand wall and pushes in until the card&#39;s heading and QR code fill the frame.</p>
+<p class="lede">Each idea gets a camera that does one thing. <code>K(t, az, r, y, aim)</code> is a key on an orbit; <code>move(cam, keys)</code> hands the keys to the camera, smoothed. The first and last key of every move are held for half a second, so every move starts and stops gently. The neuron camera pushes in; the board camera is locked off, because text is being read; the reveal camera orbits while the row tags travel to the corners; the cut camera drifts and pushes in; the proof camera looks <em>straight along the square&#39;s normal</em>, so the plane is a line and the square a flat diagram; the layers camera starts straight on and orbits to show two separate planes; the deep-network camera pushes in on a network far to the right while it is built and trained; the cube camera cranes up and around; the table camera dollies down the rows and stops on row 10; the cards camera trucks along three stations far behind the scene, turning to look ahead as it goes (a pan) and pushing in while each card is read; the wide camera pulls back; and the end-card camera starts on that wide frame, pans across the room to the left-hand wall and pushes in until the card&#39;s heading and QR code fill the frame.</p>
 
 ```javascript
-// eleven cameras, one for each idea: the neuron, the board (switches and truth table), the rows flying to the corners, the cut,
-// the straight-on proof, the two planes, the cube, the table of counts, the applications cards, the wide shot and the end card.
+// twelve cameras, one for each idea: the neuron, the board (switches and truth table), the rows flying to the corners, the cut,
+// the straight-on proof, the two planes, the deep network, the cube, the table of counts, the applications cards, the wide shot and the end card.
 function addCamera(name, fov) {
   const cam = new THREE.PerspectiveCamera(fov, 16 / 9, 0.1, 400);
   cam.name = name;
@@ -264,7 +265,7 @@ function move(cam, keys) {
   cam.lookAt(...keys[0].lookAt);
 }
 const cams = {};
-for (const [name, fov] of [['camOpen', 40], ['camBoard', 40], ['camReveal', 40], ['camCut', 40], ['camStraight', 40], ['camLayers', 40], ['camCube', 40], ['camTable', 40], ['camWhy', 40], ['camWide', 40], ['camCard', 50]]) cams[name] = addCamera(name, fov);
+for (const [name, fov] of [['camOpen', 40], ['camBoard', 40], ['camReveal', 40], ['camCut', 40], ['camStraight', 40], ['camLayers', 40], ['camDeep', 40], ['camCube', 40], ['camTable', 40], ['camWhy', 40], ['camWide', 40], ['camCard', 50]]) cams[name] = addCamera(name, fov);
 
 const NEURON = [30, 0.3, 0], BOARD = [-4.2, 0.6, 0], SQUARE = [-2.5, 0.3, 0.8], CUBE = [-2.5, 0, 0];
 // first and last key are held for half a second, so every move starts and stops gently
@@ -275,28 +276,31 @@ const CUTAIM = [-1.8, 0.3, 0.8];
 move(cams.camCut, [K(62, 28, 13.5, 1.2, CUTAIM), K(62.5, 28, 13.5, 1.2, CUTAIM), K(76.4, 23, 13.5, 1.0, CUTAIM), K(81, 20, 12.2, 0.9, CUTAIM), K(88, 20, 12.2, 0.9, CUTAIM), K(88.4, 20, 12.2, 0.9, CUTAIM)]);
 // straight on: the camera looks along the square's normal, so the plane is a line and the square a flat diagram
 move(cams.camStraight, [{ t: 88.4, pos: [-2.4, 0.3, 13], lookAt: [-2.4, 0.3, 0] }, { t: 107.5, pos: [-2.4, 0.3, 11.8], lookAt: [-2.4, 0.3, 0] }, { t: 107.8, pos: [-2.4, 0.3, 11.8], lookAt: [-2.4, 0.3, 0] }]);
-move(cams.camLayers, [K(107.8, 0, 11.8, 0.3, SQUARE), K(108.3, 0, 11.8, 0.3, SQUARE), K(118.5, 15, 12.5, 0.8, SQUARE), K(119, 15, 12.5, 0.8, SQUARE)]);
+move(cams.camLayers, [K(107.8, 0, 11.8, 0.3, SQUARE), K(108.3, 0, 11.8, 0.3, SQUARE), K(114.2, 15, 12.5, 0.8, SQUARE), K(114.7, 15, 12.5, 0.8, SQUARE)]);
+// the deep network, far to the right beside the single neuron: a slow push in and a quarter turn while the layers are built and then trained
+const DEEP = [30.4, 0.3, 0];
+move(cams.camDeep, [K(114.7, 0, 17, 0.8, DEEP), K(115.2, 0, 17, 0.8, DEEP), K(121, 8, 14.5, 0.8, DEEP), K(128.5, 16, 12, 1.2, DEEP), K(129, 16, 12, 1.2, DEEP)]);
 // the crane: rise from eye level to about 25 degrees while going 35 degrees round the cube (the labels stay readable); hold while "x counts twice" is read
-move(cams.camCube, [K(119, 15, 14, 1, CUBE), K(119.5, 15, 14, 1, CUBE), K(126.7, 30, 14, 4, CUBE), K(130, 30, 14, 4.2, CUBE), K(137.5, 50, 14, 6.5, CUBE), K(138.3, 50, 14, 6.5, CUBE)]);
+move(cams.camCube, [K(129, 15, 14, 1, CUBE), K(129.5, 15, 14, 1, CUBE), K(136.7, 30, 14, 4, CUBE), K(140, 30, 14, 4.2, CUBE), K(147.5, 50, 14, 6.5, CUBE), K(148.3, 50, 14, 6.5, CUBE)]);
 // the dolly: follow the newest row down the table, and stop on row 10
 const TB = (t, y) => ({ t, pos: [11.4, y + 0.6, 12.3], lookAt: [11.4, y, 0] });
-move(cams.camTable, [TB(138.3, 2.3), TB(138.8, 2.3), TB(143.5, 0.9), TB(148.5, -0.9), TB(153.6, -0.9)]);
+move(cams.camTable, [TB(148.3, 2.3), TB(148.8, 2.3), TB(153.5, 0.9), TB(158.5, -0.9), TB(163.6, -0.9)]);
 // the cards: three stations far behind the scene, 14 apart. The camera trucks from one to the next, turning to look ahead as it goes
 // (a pan), and pushes in slowly while each card is read. Between cards it moves; while a card is read it only creeps.
 const ST = [-4, 10, 24];
 const stop = (t, i, z) => ({ t, pos: [ST[i], 1.5, z], lookAt: [ST[i], 1.1, -20] });
 const between = (t, i, z, ahead) => ({ t, pos: [ST[i] + 7, 1.6, z], lookAt: [ST[i] + 7 + ahead, 1.1, -20] });
-move(cams.camWhy, [stop(153.6, 0, -6.2), stop(159.8, 0, -7.4), stop(168, 0, -8.4), stop(175, 0, -8.8),
-  between(176.2, 0, -7.8, 4), stop(177.8, 1, -6.4), stop(184, 1, -7.4), stop(191, 1, -8.8),
-  between(192.3, 1, -7.8, 4), stop(194, 2, -6.4), stop(201, 2, -7.6), stop(211.5, 2, -9)]);
+move(cams.camWhy, [stop(163.6, 0, -6.2), stop(169.8, 0, -7.4), stop(178, 0, -8.4), stop(185, 0, -8.8),
+  between(186.2, 0, -7.8, 4), stop(187.8, 1, -6.4), stop(194, 1, -7.4), stop(201, 1, -8.8),
+  between(202.3, 1, -7.8, 4), stop(204, 2, -6.4), stop(211, 2, -7.6), stop(221.5, 2, -9)]);
 // the close: back to the table, then pull back to one wide frame
-move(cams.camWide, [TB(212, -0.9), { t: 212.5, pos: [11.4, -0.3, 12.3], lookAt: [11.4, -0.9, 0] }, { t: 215, pos: [2.5, 2.2, 27], lookAt: [2.5, 0.2, 0] }, { t: 216.7, pos: [2.5, 2.2, 27], lookAt: [2.5, 0.2, 0] }]);
+move(cams.camWide, [TB(222, -0.9), { t: 222.5, pos: [11.4, -0.3, 12.3], lookAt: [11.4, -0.9, 0] }, { t: 225, pos: [2.5, 2.2, 27], lookAt: [2.5, 0.2, 0] }, { t: 226.7, pos: [2.5, 2.2, 27], lookAt: [2.5, 0.2, 0] }]);
 // the end card: the camera starts on the wide frame, pans left across the room to the left-hand wall where the card hangs,
 // and then pushes in until the card's heading and QR code fill the frame
-move(cams.camCard, [{ t: 216.7, pos: [2.5, 2.2, 27], lookAt: [2.5, 0.2, 0] }, { t: 217.3, pos: [2.5, 2.2, 27], lookAt: [2.5, 0.2, 0] },
-  { t: 219.4, pos: [-7, 1.6, 15], lookAt: [-24, 0.6, 0] }, { t: 221.2, pos: [-14, 0.9, 6], lookAt: [-30, 0.4, 0] },
-  { t: 223.0, pos: [-18.3, 0.3, 1], lookAt: [-30, 0.2, 0] }, { t: 223.4, pos: [-18.3, 0.3, 1], lookAt: [-30, 0.2, 0] }]);
-$S('#camOpen, #camBoard, #camReveal, #camCut, #camStraight, #camLayers, #camCube, #camTable, #camWhy, #camWide, #camCard').addClass('camera').nodes.length      // 11
+move(cams.camCard, [{ t: 226.7, pos: [2.5, 2.2, 27], lookAt: [2.5, 0.2, 0] }, { t: 227.3, pos: [2.5, 2.2, 27], lookAt: [2.5, 0.2, 0] },
+  { t: 229.4, pos: [-7, 1.6, 15], lookAt: [-24, 0.6, 0] }, { t: 231.2, pos: [-14, 0.9, 6], lookAt: [-30, 0.4, 0] },
+  { t: 233, pos: [-18.3, 0.3, 1], lookAt: [-30, 0.2, 0] }, { t: 233.4, pos: [-18.3, 0.3, 1], lookAt: [-30, 0.2, 0] }]);
+$S('#camOpen, #camBoard, #camReveal, #camCut, #camStraight, #camLayers, #camDeep, #camCube, #camTable, #camWhy, #camWide, #camCard').addClass('camera').nodes.length      // 12
 ```
 
 <h2><span class="step">6</span> The words</h2>
@@ -322,6 +326,9 @@ LABELS.push(['y8', GREY, 0.3, 15.0, 3.0 - 0.62 * 6], ['y9', GREY, 0.3, 15.0, 3.0
 // the neuron, far to the right of everything else: its title, the names of its inputs, their weights, its answer and the segue into two dimensions
 LABELS.push(['OpenTitle', WHITE, 0.36, 26.6, 2.35], ['lblInX', GREY, 0.3, 24.9, 1.0], ['lblInY', GREY, 0.3, 24.9, -1.3],
   ['wX', GREY, 0.26, 26.3, 1.55], ['wY', GREY, 0.26, 26.3, -1.95], ['Answer', CORAL, 0.42, 35.5, -0.25], ['Dim', GOLD, 0.4, 26.6, -3.0]);
+
+// the deep network, beside the neuron: its title, and a line under it
+LABELS.push(['DeepTitle', WHITE, 0.4, 26.4, 3.5], ['DeepSub', GOLD, 0.28, 26.4, -3.1]);
 
 // the applications beat: a title, and three cards, each a heading and a few lines, each beside its own glyph (see the next block)
 const ST = [-4, 10, 24];                               // the x of each station, 14 apart, far behind the scene at z = -20
@@ -362,9 +369,10 @@ $S('#tt-h-c0, #tt-h-c1, #tt-h-c2, #tt-h-c3').addClass('truthtable');
 for (let r = 0; r < 8; r++) $S('#tt-r' + r + '-c0, #tt-r' + r + '-c1, #tt-r' + r + '-c2, #tt-r' + r + '-c3').addClass('truthtable');
 $S('#tag00, #tag01, #tag10, #tag11').addClass('tag');
 $S('#OpenTitle, #lblInX, #lblInY, #wX, #wY, #Answer, #Dim').addClass('neuron');
+$S('#DeepTitle, #DeepSub').addClass('deep');
 $S('#SwX, #SwY, #Boole, #Shannon, #Minsky').addClass('logic');
 $S('#WhyTitle, #WhyHA, #WhyHB, #WhyHC, #WhyA1, #WhyA2, #WhyA3, #WhyA4, #WhyA5, #WhyB1, #WhyB2, #WhyB3, #WhyB4, #WhyB5, #WhyC1, #WhyC2, #WhyC3, #WhyC4').addClass('why');
-LABELS.length      // 97
+LABELS.length      // 99
 ```
 
 <h2><span class="step">7</span> The neuron, the switches and the row bar</h2>
@@ -426,19 +434,19 @@ $S('#callcard').addClass('card').nodes.length      // 1
 
 <h2><span class="step">9</span> The camera sequence</h2>
 
-<p class="lede">Eleven shots, one per idea. A cut when the place changes, a cross-fade only into the end card.</p>
+<p class="lede">Twelve shots, one per idea. A cut when the place changes, a cross-fade only into the end card.</p>
 
 ```javascript
-// the camera sequence: eleven shots, one per idea. Cut when the place changes; cross-fade only into the end card.
-const names = ['camOpen', 'camBoard', 'camReveal', 'camCut', 'camStraight', 'camLayers', 'camCube', 'camTable', 'camWhy', 'camWide', 'camCard'];
-const starts = [0, 20, 49, 62, 88.4, 107.8, 119, 138.3, 153.6, 212, 216.7];
+// the camera sequence: twelve shots, one per idea. Cut when the place changes; cross-fade only into the end card.
+const names = ['camOpen', 'camBoard', 'camReveal', 'camCut', 'camStraight', 'camLayers', 'camDeep', 'camCube', 'camTable', 'camWhy', 'camWide', 'camCard'];
+const starts = [0, 20, 49, 62, 88.4, 107.8, 114.7, 129, 148.3, 163.6, 222, 226.7];
 const cams = Object.fromEntries(names.map(n => [n, $S('#' + n).nodes[0]]));
 editor.scene.userData.renderShots = names.map((name, i) => ({
   id: 'shot-' + name, at: starts[i], camera: cams[name].uuid,
   transition: name === 'camCard' ? 'fade' : 'cut', transitionDur: name === 'camCard' ? 0.6 : 0
 }));
 editor.work.touch();
-editor.scene.userData.renderShots.length      // 11
+editor.scene.userData.renderShots.length      // 12
 ```
 
 <h2><span class="step">10</span> What a neuron is (0 – 20 s)</h2>
@@ -701,14 +709,14 @@ $S('.proof').nodes.length      // 3
 <figcaption>100 seconds in: both diagonals pass through the same point.</figcaption>
 </figure>
 
-<h2><span class="step">16</span> Two neurons together (107 – 119 s)</h2>
+<h2><span class="step">16</span> Two neurons together (107 – 114.7 s)</h2>
 
-<p class="lede">Two neurons can do it. The first plane is <em>x + y &gt; 0</em>, a second, lavender plane is <em>x + y &gt; 1</em>, and the corners between the two planes light up: out = h₁ − h₂ &gt; 0. That is why real AI stacks neurons in layers.</p>
+<p class="lede">Two neurons can do it. The first plane is <em>x + y &gt; 0</em>, a second, lavender plane is <em>x + y &gt; 1</em>, and the corners between the two planes light up: out = h₁ − h₂ &gt; 0. That is why real AI stacks neurons in layers, which the next step grows into a network.</p>
 
 ```javascript
 if (!window.NL) throw new Error('Paste step 4 first: it defines NL.');
-// 107 - 119 s: two neurons can do it together. The first plane is x + y > 0, a second plane (lavender) is x + y > 1,
-// and the corners between the two light up. That is why real AI stacks neurons in layers.
+// 107 - 114.7 s: two neurons can do it together. The first plane is x + y > 0, a second plane (lavender) is x + y > 1,
+// and the corners between the two light up. That is why real AI stacks neurons in layers (the next block shows what that grows into).
 const SQ = ['001', '011', '101', '111'], fade = { transition: 'fade', dur: 500 };
 $S('#Tally').at(107.4).change('', fade);
 $S('#Title').at(107.8).change('Two neurons, one answer', fade);
@@ -722,8 +730,7 @@ $S('#Rule').at(109.6).change('h1: x + y > 0     h2: x + y > 1', fade);
 NL.show(111.4, ['011', '101'], SQ, 0.9);
 NL.column(111.4, [0, 1, 1, 0], 'h1 - h2', 0.9);
 $S('#Rule').at(111.4).change('out: h1 - h2 > 0', fade);
-$S('#Title').at(114.7).change('That is why AI has layers', fade);
-$S('#Cut2').at(118.8).fade(0.35, 0, 0.6);
+$S('#Cut2').at(114.0).fade(0.35, 0, 0.6);
 $S('#Cut2').nodes.length
 ```
 
@@ -742,37 +749,108 @@ $S('#Cut2').nodes.length
 <figcaption>112 seconds in: two planes, one answer.</figcaption>
 </figure>
 
-<h2><span class="step">17</span> Three inputs: a cube (119 – 138 s)</h2>
+<h2><span class="step">17</span> Deep neural networks (114.7 – 129 s)</h2>
+
+<p class="lede">Two neurons made one answer; stack many of them in layers and you have a <strong>deep neural network</strong>, the kind of network behind today&#39;s AI. The camera cuts to a network built far to the right, beside the single neuron: three inputs, three hidden layers and one output, 15 nodes and 43 connections. It is built from the inputs to the output, a layer at a time, as the cue is read, and the title <em>A deep neural network</em> is on screen by 2:00. Then a wave of coral glow runs through it, input to output, three times. Between the waves the connections thicken and thin in turn, layer by layer: that is <strong>deep learning</strong>, where the weights are not chosen by hand but found by training on examples. Each layer shares one material for its nodes and one for its connections, so a whole layer can fade in together and the scene stays small.</p>
+
+```javascript
+if (!window.NL) throw new Error('Paste step 4 first: it defines NL.');
+// 114.7 - 129 s: deep neural networks. The camera cuts to a network far to the right, beside the single neuron: 3 inputs, three hidden layers and
+// one output, built layer by layer as the cue is read. Each node is a copy of the neuron; a wave of coral glow runs through it, and then the
+// connections thicken and thin in turn, which is "learning": the weights change. Shared materials per layer keep the scene file small.
+const BODY = 0x8fcfff, PALE = 0xc9d3ff, CORAL = 0xff4d6a, fade = { transition: 'fade', dur: 500 };
+const SIZES = [3, 4, 4, 3, 1], CX = 30.4, DX = 2.4, DY = 1.05;
+const mat = (color, emissive, emissiveIntensity) => new MeshStandardMaterial({ color, emissive, emissiveIntensity, roughness: 0.5, transparent: true, opacity: 0 });
+function add(geometry, material, name, position, quaternion) {
+  const m = new Mesh(geometry, material);
+  m.name = name;
+  m.position.set(...position);
+  if (quaternion) m.quaternion.copy(quaternion);
+  m.castShadow = false;
+  m.userData.customClasses = ['dnet'];
+  editor.execute(new AddObjectCommand(editor, m));
+  return m;
+}
+const nodeMats = SIZES.map(() => mat(BODY, 0x4fa8e0, 0.4)), edgeMats = SIZES.slice(1).map(() => mat(PALE, 0x8090ff, 0.3));
+const nodeGeo = new THREE.SphereGeometry(0.3, 24, 12), glowGeo = new THREE.SphereGeometry(0.38, 24, 12);
+const pos = SIZES.map((n, li) => Array.from({ length: n }, (_, i) => [CX + (li - 2) * DX, 0.3 + ((n - 1) / 2 - i) * DY, 0]));
+let k = 0;
+pos.forEach((layer, li) => layer.forEach(p => {
+  k++;
+  add(nodeGeo, nodeMats[li], 'DeepNode' + k, p);
+  add(glowGeo, mat(CORAL, CORAL, 1), 'DeepGlow' + k, p);          // one material per glow, so the wave can travel
+  $S('#DeepNode' + k).addClass('dl' + li);
+  $S('#DeepGlow' + k).addClass('dglow' + li);
+}));
+let e = 0;
+for (let li = 0; li < SIZES.length - 1; li++) for (const a of pos[li]) for (const b of pos[li + 1]) {
+  e++;
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  add(new THREE.CylinderGeometry(0.035, 0.035, A.distanceTo(B), 8), edgeMats[li], 'DeepEdge' + e, A.clone().add(B).multiplyScalar(0.5).toArray(),
+    new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()));
+  $S('#DeepEdge' + e).addClass('dgap' + li);
+}
+
+// the network is built from the inputs to the output, a layer at a time, each layer's connections arriving with it
+for (let li = 0; li < SIZES.length; li++) {
+  const at = 114.9 + 0.8 * li;
+  $S('.dl' + li).at(at).fade(0, 1, 0.6);
+  if (li > 0) $S('.dgap' + (li - 1)).at(at - 0.2).fade(0, 1, 0.6);
+}
+$S('#DeepTitle').at(117.6).change('A deep neural network', fade);
+$S('#DeepSub').at(118.4).change('many layers of simple neurons, each feeding the next', fade);
+
+// "deep learning": the weights are found by training, so the connections thicken and thin, layer by layer, between waves of glow
+const wave = t => SIZES.forEach((_, li) => {
+  $S('.dglow' + li).at(t + 0.45 * li).fade(0, 1, 0.25);
+  $S('.dglow' + li).at(t + 0.45 * li + 0.5).fade(1, 0, 0.5);
+});
+const train = t => SIZES.slice(1).forEach((_, g) =>
+  $S('.dgap' + g).at(t + 0.5 * g).animate({ to: { scaleX: 2.6, scaleZ: 2.6 } }, 250, 'ease-out').animate({ to: { scaleX: 1, scaleZ: 1 } }, 350, 'ease-in'));
+[119.9, 123.4, 126.6].forEach(wave);
+[121.6, 125.0].forEach(train);
+$S('#DeepSub').at(121.3).change('deep learning: the weights are learned from examples', fade);
+$S('#DeepTitle, #DeepSub').at(128.4).change('', fade);
+$S('.dnet').at(128.4).fade(1, 0, 0.5);
+$S('.dnet').nodes.length      // 15 nodes + 15 glows + 43 connections = 73
+```
+
+<figure>
+<img src="https://strataeditor.dev/about/tutorials/screenshots/nl2-deep.png" alt="A network of pale blue spheres in five columns of 3, 4, 4, 3 and 1, all joined to the next column by thin rods; the three input nodes glow coral; the title reads A deep neural network and the line under it, many layers of simple neurons, each feeding the next.">
+<figcaption>120 seconds in: the deep network, with a wave of glow entering at its inputs.</figcaption>
+</figure>
+
+<h2><span class="step">18</span> Three inputs: a cube (129 – 148 s)</h2>
 
 <p class="lede">The square grows into a cube. The four back corners slide back to z = −R and their grey spheres appear; the other eight edges fade in once they arrive. The truth table becomes eight rows. The plane gets smaller (0.75 of its size) so the corners behind it can be seen. Then four neurons cut the cube, the plane now tilted in three dimensions, and the weighted one, in which x counts twice, is held for three seconds while it is read. One plane can make 104 of the 256 patterns. The tally moves under the table so it stays out of the cube&#39;s way.</p>
 
 ```javascript
 if (!window.NL) throw new Error('Paste step 4 first: it defines NL.');
-// 119 - 138 s: three inputs: the square grows into a cube. The four back corners slide back to z = -R and their grey spheres appear;
+// 129 - 148 s: three inputs: the square grows into a cube. The four back corners slide back to z = -R and their grey spheres appear;
 // the other eight edges fade in once they arrive. The truth table becomes eight rows. Then four neurons cut the cube,
 // the plane now tilted in three dimensions; the weighted one, in which x counts twice, is held longest.
 const ALL = ['000', '001', '010', '011', '100', '101', '110', '111'], BACK = ALL.filter(id => id[2] === '0');
 const fade = { transition: 'fade', dur: 500 };
-NL.show(119.0, [], ALL);                                // the two-neuron pattern goes out
-$S('#Rule').at(119.0).change('', fade);
-$S('#Tally').at(119.0).change('', fade);
-$S('#Title').at(119.4).change('Three inputs: a cube', fade);
+NL.show(129, [], ALL);                                // the two-neuron pattern goes out
+$S('#Rule').at(129).change('', fade);
+$S('#Tally').at(129).change('', fade);
+$S('#Title').at(129.4).change('Three inputs: a cube', fade);
 // the table: three input columns and eight rows (x y z, with z counting fastest)
-$S('#tt-h-c2').at(119.0).change('z', fade);
-NL.column(119.0, ['', '', '', '', '', '', '', ''], 'x + y + z > 2');
-ALL.forEach((id, r) => ['0', '1', '2'].forEach(c => $S('#tt-r' + r + '-c' + c).at(119.0).change(id[+c], fade)));
+$S('#tt-h-c2').at(129).change('z', fade);
+NL.column(129, ['', '', '', '', '', '', '', ''], 'x + y + z > 2');
+ALL.forEach((id, r) => ['0', '1', '2'].forEach(c => $S('#tt-r' + r + '-c' + c).at(129).change(id[+c], fade)));
 for (const id of BACK) {
-  $S('#c' + id).at(119.6).animate({ to: { positionZ: -NL.R } }, 2560, 'ease-in-out');
-  $S('#off' + id).at(119.6).fade(0, 1, 1.3);
+  $S('#c' + id).at(129.6).animate({ to: { positionZ: -NL.R } }, 2560, 'ease-in-out');
+  $S('#off' + id).at(129.6).fade(0, 1, 1.3);
 }
-$S('.edgeback').at(121.8).fade(0, 1, 1);
-$S('#Cut').at(121.2).fade(0.08, 0.35, 1);
-$S('#Cut').at(120.0).animate({ to: { scaleX: 0.75, scaleY: 0.75 } }, 600, 'ease-in-out');      // a smaller plane, so the corners behind it can be seen
+$S('.edgeback').at(131.8).fade(0, 1, 1);
+$S('#Cut').at(131.2).fade(0.08, 0.35, 1);
+$S('#Cut').at(130).animate({ to: { scaleX: 0.75, scaleY: 0.75 } }, 600, 'ease-in-out');      // a smaller plane, so the corners behind it can be seen
 const POSES = [                                         // weights, threshold, the rule as written, the header, when
-  [[1, 1, 1], 2, 'fire if x + y + z > 2   (all three)', 'x + y + z > 2', 122.4],
-  [[1, 1, 1], 1, 'fire if x + y + z > 1   (majority)', 'x + y + z > 1', 124.2],
-  [[2, 1, 1], 2, 'fire if 2x + y + z > 2   (x counts twice)', '2x + y + z > 2', 126.7],
-  [[1, 1, 1], 0, 'fire if x + y + z > 0   (any)', 'x + y + z > 0', 131.0]
+  [[1, 1, 1], 2, 'fire if x + y + z > 2   (all three)', 'x + y + z > 2', 132.4],
+  [[1, 1, 1], 1, 'fire if x + y + z > 1   (majority)', 'x + y + z > 1', 134.2],
+  [[2, 1, 1], 2, 'fire if 2x + y + z > 2   (x counts twice)', '2x + y + z > 2', 136.7],
+  [[1, 1, 1], 0, 'fire if x + y + z > 0   (any)', 'x + y + z > 0', 141]
 ];
 for (const [w, t, text, header, at] of POSES) {
   $S('#Cut').at(at).animate({ to: NL.pose(w, t) }, 1200, 'ease-in-out');
@@ -780,8 +858,8 @@ for (const [w, t, text, header, at] of POSES) {
   NL.show(at, ALL.filter(id => NL.fires(w, t, id)), ALL, 0.9);
   NL.column(at, ALL.map(id => +NL.fires(w, t, id)), header, 0.9);
 }
-$S('#Tally').at(130.0).animate({ to: { position: [-9.0, -3.5, 0] } }, 1);      // under the table, out of the cube's way
-$S('#Tally').at(130.5).change('104 of the 256 patterns', fade);
+$S('#Tally').at(140).animate({ to: { position: [-9.0, -3.5, 0] } }, 1);      // under the table, out of the cube's way
+$S('#Tally').at(140.5).change('104 of the 256 patterns', fade);
 Object.keys(NL.lit).filter(id => NL.lit[id]).length      // 7 corners lit by "any"
 ```
 
@@ -801,33 +879,33 @@ Object.keys(NL.lit).filter(id => NL.lit[id]).length      // 7 corners lit by "an
 
 <figure>
 <img src="https://strataeditor.dev/about/tutorials/screenshots/nl2-cube.png" alt="The cube with a pale blue plane through it and three coral corners; the eight-row truth table on the left has the column 2x + y + z &gt; 2; the rule reads x counts twice.">
-<figcaption>128 seconds in: the weighted neuron, held while it is read.</figcaption>
+<figcaption>138 seconds in: the weighted neuron, held while it is read.</figcaption>
 </figure>
 
-<h2><span class="step">18</span> The count (138 – 153 s)</h2>
+<h2><span class="step">19</span> The count (148 – 163 s)</h2>
 
 <p class="lede">The number of different patterns one neuron can make (OEIS A000609), one row for each number of inputs. Each row appears as the camera dollies down to it; eight inputs were counted by 1970 (Muroga, Tsuboi and Baugh), nine in 2006 (Gruzling), ten in 2026. The ten-input row is coral and pulses once as it lands.</p>
 
 ```javascript
-// 138 - 153 s: the count, input by input: the number of different patterns one neuron can make (OEIS A000609).
+// 148 - 163 s: the count, input by input: the number of different patterns one neuron can make (OEIS A000609).
 // Each row appears as the camera reaches it; eight inputs were counted by 1970, nine in 2006, ten in 2026.
 const COUNTS = {
   2: '14', 3: '104', 4: '1,882', 5: '94,572', 6: '15,028,134', 7: '8,378,070,864',
   8: '17,561,539,552,946', 9: '144,130,531,453,121,108', 10: '4,728,660,917,276,019,846,718'
 };
 const show = (sel, at, text) => $S(sel).at(at).change(text, { transition: 'fade', dur: 500 });
-show('#Rule', 137.9, '');
-show('#Tally', 137.9, '');
-show('#Title', 138.0, '');
-$S('#Cut').at(137.6).fade(0.35, 0, 0.6);
-show('#hInputs', 138.6, 'inputs');
-show('#hCount', 138.6, 'patterns one neuron can make');
-const AT = { 2: 138.8, 3: 139.5, 4: 140.2, 5: 140.9, 6: 141.6, 7: 142.3, 8: 143.5, 9: 145.6, 10: 148.5 };
+show('#Rule', 147.9, '');
+show('#Tally', 147.9, '');
+show('#Title', 148, '');
+$S('#Cut').at(147.6).fade(0.35, 0, 0.6);
+show('#hInputs', 148.6, 'inputs');
+show('#hCount', 148.6, 'patterns one neuron can make');
+const AT = { 2: 148.8, 3: 149.5, 4: 150.2, 5: 150.9, 6: 151.6, 7: 152.3, 8: 153.5, 9: 155.6, 10: 158.5 };
 for (let n = 2; n <= 10; n++) { show('#n' + n, AT[n], String(n)); show('#v' + n, AT[n], COUNTS[n]); }
-show('#y8', 144.2, '1970');
-show('#y9', 146.3, '2006');
-show('#y10', 150.2, '2026');
-$S('#v10').at(148.5).animate({ to: { scaleX: 0.42, scaleY: 0.42 } }, 650, 'ease-out').animate({ to: { scaleX: 0.36, scaleY: 0.36 } }, 650, 'ease-in');
+show('#y8', 154.2, '1970');
+show('#y9', 156.3, '2006');
+show('#y10', 160.2, '2026');
+$S('#v10').at(158.5).animate({ to: { scaleX: 0.42, scaleY: 0.42 } }, 650, 'ease-out').animate({ to: { scaleX: 0.36, scaleY: 0.36 } }, 650, 'ease-in');
 Object.keys(COUNTS).length      // 9 rows
 ```
 
@@ -849,7 +927,7 @@ Object.keys(COUNTS).length      // 9 rows
 
 <figure>
 <img src="https://strataeditor.dev/about/tutorials/screenshots/nl2-count.png" alt="A table with two columns, inputs and patterns one neuron can make, from 2 (14) to 10 (4,728,660,917,276,019,846,718); the last row is coral, and the years 1970, 2006 and 2026 sit beside rows 8, 9 and 10.">
-<figcaption>150 seconds in: the count from 2 inputs to 10.</figcaption>
+<figcaption>160 seconds in: the count from 2 inputs to 10.</figcaption>
 </figure>
 
 <h2 id="why-it-matters">Why it matters: three Arizona strengths</h2>
@@ -864,9 +942,9 @@ That matters here. Arizona has become a center of the U.S. chip industry. ASU le
 
 **3. Artificial intelligence and computing.** An artificial neuron is the smallest building block of AI. The new number tells us exactly what one neuron can and cannot do; the best formulas for estimating it are off by more than 100 times at ten inputs. The project also shows that a smarter method can beat a bigger computer. Most people would use graphics chips (GPUs) for a job this size, the hardware behind today's AI boom, which is expensive and hard to get. The first plan called for thousands of hours on top-end GPUs. Instead, a better method finished in about 137 hours on ordinary processors that Sol already had, about 30 times cheaper. As AI uses more and more energy and money, finding the smarter method first matters. AI is also Gowda's day-to-day work at ASU: he advises computer science PhD student Rajeev Goel, and the two were part of the ASU team behind DecompDreamer, an AI method for building 3D scenes that was published in 2026.
 
-The film says a short form of this in step 19.
+The film says a short form of this in step 20.
 
-<h2><span class="step">19</span> Why it matters (153.6 – 212 s)</h2>
+<h2><span class="step">20</span> Why it matters (163.6 – 222 s)</h2>
 
 <p class="lede">Three stations stand far behind the scene, 14 units apart, each with a glyph that moves and a card of text: a chip, a DNA helix and a small neural net. The glyphs are built first. They share materials, so the scene stays small, and each is invisible until its card. The chip has a core and eight pins, the helix is two strands of spheres joined by rungs in a group that the timeline turns, and the net has two inputs, three hidden neurons and one output, each with a glow of its own so a wave can run through it.</p>
 
@@ -933,45 +1011,45 @@ $S('#GeneHelix').addClass('glyphroot');
 <p class="lede">Then the cards and their motion. The cards camera trucks from one station to the next, turning to look ahead as it goes, and pushes in while each card is read. Each card clears itself and writes its lines as their cues are read, and its glyph does something while they are: the chip&#39;s core beats and a ripple runs round its pins, the helix turns twice, and a wave of glow runs through the net from the inputs to the output, again and again. The text is a short form of the section above, and the cues say it aloud.</p>
 
 ```javascript
-// 153.6 - 212 s: why it matters. Three stations far behind the scene, each with a glyph that moves and a card of text: a chip,
+// 163.6 - 222 s: why it matters. Three stations far behind the scene, each with a glyph that moves and a card of text: a chip,
 // a DNA helix and a small neural net. The cards camera trucks from one station to the next (see step 5); each card writes its lines
 // as their cues are read, and its glyph does something while they are.
 const fade = { transition: 'fade', dur: 500 };
 const CARDS = [
-  { head: '#WhyHA', headAt: 160.0, text: '1. Computer chips', lines: ['#WhyA1', '#WhyA2', '#WhyA3', '#WhyA4', '#WhyA5'], at: [160.6, 162.4, 168.6, 171.0, 173.4], texts: [
+  { head: '#WhyHA', headAt: 170, text: '1. Computer chips', lines: ['#WhyA1', '#WhyA2', '#WhyA3', '#WhyA4', '#WhyA5'], at: [170.6, 172.4, 178.6, 181, 183.4], texts: [
     'A neuron\'s rule can be built into a chip:', 'a threshold gate, using less power and space.',
     'ASU\'s Sarma Vrudhula group designs these chips.', 'Free list of every rule up to 9 inputs.', 'Arizona: SWAP Hub, 4,600+ ASU grads in chip jobs.'] },
-  { head: '#WhyHB', headAt: 176.2, text: '2. Genes and biotech', lines: ['#WhyB1', '#WhyB2', '#WhyB3', '#WhyB4', '#WhyB5'], at: [176.7, 179.5, 184.6, 187.2, 190.0], texts: [
+  { head: '#WhyHB', headAt: 186.2, text: '2. Genes and biotech', lines: ['#WhyB1', '#WhyB2', '#WhyB3', '#WhyB4', '#WhyB5'], at: [186.7, 189.5, 194.6, 197.2, 200], texts: [
     'Genes switch each other on and off,', 'modelled with weighted rules (Gowda and Kim, 2008).',
     'Equal-weight rules fit real gene networks poorly.', 'The full list gives labs every rule to test.', 'A research tool, not a treatment.'] },
-  { head: '#WhyHC', headAt: 193.3, text: '3. AI and computing', lines: ['#WhyC1', '#WhyC2', '#WhyC3', '#WhyC4'], at: [193.7, 197.0, 202.2, 205.6], texts: [
+  { head: '#WhyHC', headAt: 203.3, text: '3. AI and computing', lines: ['#WhyC1', '#WhyC2', '#WhyC3', '#WhyC4'], at: [203.7, 207, 212.2, 215.6], texts: [
     'A neuron is AI\'s smallest building block.', 'Best estimates are off by over 100x at 10 inputs.',
     'A smarter method: about 137 hours', 'on ordinary processors, about 30x cheaper.'] }
 ];
-$S('#WhyTitle').at(153.8).change('Why it matters: three Arizona strengths', fade);
-$S('#WhyTitle').at(160.0).change('', fade);      // the title leaves as the first card starts
+$S('#WhyTitle').at(163.8).change('Why it matters: three Arizona strengths', fade);
+$S('#WhyTitle').at(170).change('', fade);      // the title leaves as the first card starts
 for (const c of CARDS) {
   $S(c.head).at(c.headAt).change(c.text, fade);
   c.lines.forEach((l, i) => $S(l).at(c.at[i]).change(c.texts[i], fade));
 }
-$S('#WhyHA, #WhyHB, #WhyHC, #WhyA1, #WhyA2, #WhyA3, #WhyA4, #WhyA5, #WhyB1, #WhyB2, #WhyB3, #WhyB4, #WhyB5, #WhyC1, #WhyC2, #WhyC3, #WhyC4').at(211.4).change('', fade);
+$S('#WhyHA, #WhyHB, #WhyHC, #WhyA1, #WhyA2, #WhyA3, #WhyA4, #WhyA5, #WhyB1, #WhyB2, #WhyB3, #WhyB4, #WhyB5, #WhyC1, #WhyC2, #WhyC3, #WhyC4').at(221.4).change('', fade);
 
 // each glyph appears as the camera reaches its station, and all of them go out with the last card
-$S('.chip').at(153.6).fade(0, 1, 0.8);
-$S('.helix').at(175.2).fade(0, 1, 0.8);
-$S('.net').at(192.2).fade(0, 1, 0.8);
-$S('.glyph').at(211.4).fade(1, 0, 0.6);
+$S('.chip').at(163.6).fade(0, 1, 0.8);
+$S('.helix').at(185.2).fade(0, 1, 0.8);
+$S('.net').at(202.2).fade(0, 1, 0.8);
+$S('.glyph').at(221.4).fade(1, 0, 0.6);
 
 // 1. the chip: the core beats, and a ripple runs round the eight pins each time
 const PIN_ORDER = [1, 2, 8, 6, 4, 3, 5, 7];                    // round the outside, top left to bottom left
-for (let t = 160.6; t < 176; t += 2.4) {
+for (let t = 170.6; t < 186; t += 2.4) {
   $S('#ChipCore').at(t).animate({ to: { scale: 1.3 } }, 350, 'ease-out').animate({ to: { scale: 1 } }, 450, 'ease-in');
   PIN_ORDER.forEach((p, i) => $S('#ChipPin' + p).at(t + 0.15 * i).animate({ to: { scale: 1.7 } }, 200, 'ease-out').animate({ to: { scale: 1 } }, 300, 'ease-in'));
 }
 // 2. the helix turns twice while the genes card is read
-$S('#GeneHelix').at(176.2).animate({ to: { rotation: [0, 720, 0] } }, 17000, 'linear');
+$S('#GeneHelix').at(186.2).animate({ to: { rotation: [0, 720, 0] } }, 17000, 'linear');
 // 3. the net: a wave of glow runs in from the inputs, through the hidden neurons, to the output, again and again
-for (let t = 193.8; t < 210; t += 2.6) {
+for (let t = 203.8; t < 220; t += 2.6) {
   [[1, 2], [3, 4, 5], [6]].forEach((layer, k) => layer.forEach(n => {
     $S('#NetGlow' + n).at(t + 0.55 * k).fade(0, 1, 0.25);
     $S('#NetGlow' + n).at(t + 0.55 * k + 0.5).fade(1, 0, 0.5);
@@ -982,29 +1060,29 @@ $S('.why').nodes.length      // 18
 
 <figure>
 <img src="https://strataeditor.dev/about/tutorials/screenshots/nl2-genes.png" alt="A DNA helix of red and blue spheres joined by rungs above the heading 2. Genes and biotech and two lines of white text.">
-<figcaption>180 seconds in: the helix turns while the genes card is read.</figcaption>
+<figcaption>190 seconds in: the helix turns while the genes card is read.</figcaption>
 </figure>
 
 <figure>
 <img src="https://strataeditor.dev/about/tutorials/screenshots/nl2-why.png" alt="A small neural net of blue nodes with red glowing hidden nodes above the heading 3. AI and computing and four lines of white text.">
-<figcaption>198 seconds in: a wave of glow runs through the net on the AI card.</figcaption>
+<figcaption>208 seconds in: a wave of glow runs through the net on the AI card.</figcaption>
 </figure>
 
-<h2><span class="step">20</span> The close (212 – 223.4 s)</h2>
+<h2><span class="step">21</span> The close (222 – 233.4 s)</h2>
 
 <p class="lede">The camera comes back to the table and pulls back to one wide frame, and &ldquo;11 inputs: ?&rdquo; appears under row 10: nobody knows yet. The film cuts to the end card, which fades in over four and a half seconds while the camera pans to the wall and pushes in until the heading and QR code fill the frame, and finishes inside the timeline.</p>
 
 ```javascript
-// 212 - 223.4 s: the close. The camera comes back to the table and pulls back to one wide frame, "11 inputs: ?" appears under row 10, and the film cuts to the end card,
+// 222 - 233.4 s: the close. The camera comes back to the table and pulls back to one wide frame, "11 inputs: ?" appears under row 10, and the film cuts to the end card,
 // which fades in over four and a half seconds while the camera pans to it and pushes in and finishes inside the timeline.
-$S('#Eleven').at(212.8).change('11 inputs: ?', { transition: 'fade', dur: 600 });
-$S('#callcard').at(217.1).fadeIn(4.5);
+$S('#Eleven').at(222.8).change('11 inputs: ?', { transition: 'fade', dur: 600 });
+$S('#callcard').at(227.1).fadeIn(4.5);
 $S('#Eleven').nodes.length
 ```
 
-<h2><span class="step">21</span> Subtitles</h2>
+<h2><span class="step">22</span> Subtitles</h2>
 
-<p class="lede">Thirty-three cues, kept on the scene (<code>scene.userData.renderSubtitles</code>), written at about two words a second for a listener of about 8th grade. No digits are spoken except years, and every number is spelled the way it is said. If a cue does not fit a voice, move the beat it describes, not the words.</p>
+<p class="lede">Thirty-four cues, kept on the scene (<code>scene.userData.renderSubtitles</code>), written at about two words a second for a listener of about 8th grade. No digits are spoken except years, and every number is spelled the way it is said. If a cue does not fit a voice, move the beat it describes, not the words.</p>
 
 ```javascript
 setSubtitles([
@@ -1025,35 +1103,36 @@ setSubtitles([
   { start: 94.9, end: 100.4, text: "So no straight cut can split them.\nThat is a complete proof." },
   { start: 100.9, end: 107.3, text: "In 1969, a famous book made this\nthe best-known limit of one neuron." },
   { start: 107.8, end: 114.2, text: "Two neurons can do it together.\nThe corners between the two cuts light up." },
-  { start: 114.7, end: 118.9, text: "That is why real AI\nstacks neurons in layers." },
-  { start: 119.4, end: 126.2, text: "With three inputs, the corners make a cube,\nand the cut becomes a tilted plane." },
-  { start: 126.7, end: 130.0, text: "Weights can differ.\nHere x counts twice." },
-  { start: 130.5, end: 137.8, text: "One plane can make a hundred and four\nof the two hundred and fifty-six patterns." },
-  { start: 138.3, end: 142.9, text: "Each new input doubles the corners,\nand the count explodes." },
-  { start: 143.4, end: 148.0, text: "Eight inputs were counted by 1970.\nNine took until 2006." },
-  { start: 148.5, end: 153.1, text: "Ten were counted in 2026:\nabout four point seven sextillion." },
-  { start: 153.6, end: 159.8, text: "This is basic math, not a new product.\nBut it touches three Arizona strengths." },
-  { start: 160.3, end: 167.8, text: "One neuron's rule can be built into a chip\nas a threshold gate: less power, less space." },
-  { start: 168.3, end: 176.0, text: "At ASU, Sarma Vrudhula's group designs these chips,\nand released every gate rule up to nine inputs." },
-  { start: 176.5, end: 184.0, text: "Genes switch each other on and off,\nand scientists model each switch with a weighted rule." },
-  { start: 184.5, end: 193.0, text: "The list gives biotech labs every rule to test models against.\nIt is a tool, not a treatment." },
-  { start: 193.5, end: 201.5, text: "A neuron is the smallest building block of AI,\nand now we know exactly what one can do." },
-  { start: 202.0, end: 211.4, text: "A smarter method finished in about a hundred and thirty-seven hours\non ordinary processors, about thirty times cheaper." },
-  { start: 212.0, end: 216.2, text: "Eleven inputs? Nobody knows yet.\nThe race is on." },
-  { start: 216.7, end: 219.3, text: "Made with Strata." },
-]).length   // 33
+  { start: 114.7, end: 120.6, text: "That is why real AI stacks neurons in layers.\nMany layers make a deep neural network." },
+  { start: 121.1, end: 128.7, text: "Deep learning means finding the weights, millions of them,\nby training the network on examples." },
+  { start: 129.4, end: 136.2, text: "With three inputs, the corners make a cube,\nand the cut becomes a tilted plane." },
+  { start: 136.7, end: 140, text: "Weights can differ.\nHere x counts twice." },
+  { start: 140.5, end: 147.8, text: "One plane can make a hundred and four\nof the two hundred and fifty-six patterns." },
+  { start: 148.3, end: 152.9, text: "Each new input doubles the corners,\nand the count explodes." },
+  { start: 153.4, end: 158, text: "Eight inputs were counted by 1970.\nNine took until 2006." },
+  { start: 158.5, end: 163.1, text: "Ten were counted in 2026:\nabout four point seven sextillion." },
+  { start: 163.6, end: 169.8, text: "This is basic math, not a new product.\nBut it touches three Arizona strengths." },
+  { start: 170.3, end: 177.8, text: "One neuron's rule can be built into a chip\nas a threshold gate: less power, less space." },
+  { start: 178.3, end: 186, text: "At ASU, Sarma Vrudhula's group designs these chips,\nand released every gate rule up to nine inputs." },
+  { start: 186.5, end: 194, text: "Genes switch each other on and off,\nand scientists model each switch with a weighted rule." },
+  { start: 194.5, end: 203, text: "The list gives biotech labs every rule to test models against.\nIt is a tool, not a treatment." },
+  { start: 203.5, end: 211.5, text: "A neuron is the smallest building block of AI,\nand now we know exactly what one can do." },
+  { start: 212, end: 221.4, text: "A smarter method finished in about a hundred and thirty-seven hours\non ordinary processors, about thirty times cheaper." },
+  { start: 222, end: 226.2, text: "Eleven inputs? Nobody knows yet.\nThe race is on." },
+  { start: 226.7, end: 229.3, text: "Made with Strata." },
+]).length   // 34
 ```
 
-<h2><span class="step">22</span> Render it</h2>
+<h2><span class="step">23</span> Render it</h2>
 
 <ol class="steps">
-	<li>Open the <strong>Render</strong> tab. The Camera Sequence already holds the eleven shots from step 9.</li>
-	<li>Pick 1920 × 1080 and 30 fps, leave the mode on <strong>Render (offline)</strong>, and click <strong>Render &amp; Export</strong>. The render is 225.4 seconds long: the timeline plus a two-second hold.</li>
+	<li>Open the <strong>Render</strong> tab. The Camera Sequence already holds the twelve shots from step 9.</li>
+	<li>Pick 1920 × 1080 and 30 fps, leave the mode on <strong>Render (offline)</strong>, and click <strong>Render &amp; Export</strong>. The render is 235.4 seconds long: the timeline plus a two-second hold.</li>
 </ol>
 
 <div class="note"><strong>Not rendered yet.</strong> This version of the film has not been rendered, narrated or published. The cues have not been run through a text-to-speech tool or translated, so there is no audio and no Spanish track yet.</div>
 
-<h2><span class="step">23</span> Name and class everything</h2>
+<h2><span class="step">24</span> Name and class everything</h2>
 
 <p class="lede">Every object was named and given a class as it was made (<code>.corner</code>, <code>.on</code>, <code>.off</code>, <code>.edge</code>, <code>.cut</code>, <code>.camera</code>, <code>.label</code>, <code>.neuron</code>, <code>.logic</code>, <code>.truthtable</code>, <code>.tag</code>, <code>.why</code>, <code>.glyph</code>, <code>.proof</code>, <code>.card</code>, <code>.environment</code>, <code>.light</code>), so this block only checks that nothing slipped through, and then calls <code>requireLabels(true)</code>: from then on a commit is refused while any object is unnamed, duplicated or without a class.</p>
 
@@ -1069,11 +1148,11 @@ if (left.length) throw new Error(left.length + ' objects need a name or a class:
 requireLabels(true)      // from here on a commit is refused while anything is unnamed, duplicated or classless
 ```
 
-<h2 id="open-finished"><span class="step">24</span> Open the finished scene</h2>
+<h2 id="open-finished"><span class="step">25</span> Open the finished scene</h2>
 
-<p class="lede"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> in <code>tejaswigowda/test1</code> is the scene these blocks build: 222 objects, eleven cameras and eleven shots, 33 subtitle cues and a 223.4-second timeline. Open it, then scrub the Animations tab: at 9 s the inputs appear, at 13 s the neuron says yes, at 47 s the AND column fills in, at 57 s the AND corner is lit, at 72 s OR lights three corners, at 100 s the two diagonals cross, at 112 s two planes light the corners between them, at 128 s x counts twice, from 148 s the ten-input row is on the table, at 180 s the helix is turning, and at 198 s a wave of glow runs through the net. The player at the top is pinned to commit <code>93e69f4</code>, which never goes stale; the link above reads the branch head.</p>
+<p class="lede"><a href="https://strataeditor.dev/#repo=tejaswigowda/test1&amp;file=one-neuron.json&amp;branch=main">one-neuron.json</a> in <code>tejaswigowda/test1</code> is the scene these blocks build: 298 objects, twelve cameras and twelve shots, 34 subtitle cues and a 233.4-second timeline. Open it, then scrub the Animations tab: at 9 s the inputs appear, at 13 s the neuron says yes, at 47 s the AND column fills in, at 57 s the AND corner is lit, at 72 s OR lights three corners, at 100 s the two diagonals cross, at 112 s two planes light the corners between them, at 120 s the deep network has its title and a wave of glow runs through it, at 138 s x counts twice, from 158 s the ten-input row is on the table, at 190 s the helix is turning, and at 208 s a wave of glow runs through the net. The player at the top is pinned to commit <code>1663cb0</code>, which never goes stale; the link above reads the branch head.</p>
 
-<div class="note"><strong>What was checked, and what differs.</strong> Every block on this page was pasted, one paste at a time, in this order, into an empty scene in the editor (run headless in Chrome), with the Text stencil and the Call card stencil clicked where the text says so. Every block ran without an error, <code>lint()</code> reported nothing, and the scene was saved with <code>editor.toJSON()</code> and loaded again into a fresh editor with the same 222 objects, 11 shots, 33 cues and a 223.4-second timeline. The truth-table answer column was checked against the lit corners, from the saved timeline, once the picture had settled for: AND, OR, NOR, x, x &gt; y, x or y but not both, the two planes together, and all four cube neurons; every one matched. The screenshots are frames of the committed scene at 19, 25, 45, 56, 72, 100, 112, 128, 150, 180 and 198 s, seen through the camera the sequence uses at that time. Which corners light for each rule was also checked outside the editor: an exhaustive search over small integer weights gives exactly 14 patterns for two inputs and 104 for three, and the page&#39;s tables were generated by that same search. Not done: the film was not rendered to a video, no narration or translation was made, and the cues were not tried against a voice. Two small differences from the plan this film was built from: the neuron is made of separate named parts instead of one group, so the whole of it can be faded by a class; and the cube camera turns about 35° around the cube instead of 60°, because the labels stay in one plane and become unreadable at steeper angles.</div>
+<div class="note"><strong>What was checked, and what differs.</strong> Every block on this page was pasted, one paste at a time, in this order, into an empty scene in the editor (run headless in Chrome), with the Text stencil and the Call card stencil clicked where the text says so. Every block ran without an error, <code>lint()</code> reported nothing, and the scene was saved with <code>editor.toJSON()</code> and loaded again into a fresh editor with the same 298 objects, 12 shots, 34 cues and a 233.4-second timeline. The truth-table answer column was checked against the lit corners, from the saved timeline, once the picture had settled for: AND, OR, NOR, x, x &gt; y, x or y but not both, the two planes together, and all four cube neurons; every one matched. The screenshots are frames of the committed scene at 19, 25, 45, 56, 72, 100, 112, 120, 138, 160, 190 and 208 s, seen through the camera the sequence uses at that time. Which corners light for each rule was also checked outside the editor: an exhaustive search over small integer weights gives exactly 14 patterns for two inputs and 104 for three, and the page&#39;s tables were generated by that same search. Not done: the film was not rendered to a video, no narration or translation was made, and the cues were not tried against a voice. Two small differences from the plan this film was built from: the neuron is made of separate named parts instead of one group, so the whole of it can be faded by a class; and the cube camera turns about 35° around the cube instead of 60°, because the labels stay in one plane and become unreadable at steeper angles.</div>
 
 <div class="note" id="film-contract"><strong>The film&#39;s contract.</strong> <em>Units:</em> none: the corners are 0/1 inputs drawn at ±1.6. <em>Claims:</em> the counts in the table are OEIS A000609 (two inputs to nine from the published sequence; ten from arXiv:2612.02719, approved in the OEIS in December 2026). Eight inputs were counted by 1970 (Muroga, Tsuboi and Baugh) and nine in 2006 (Gruzling). The no-cut argument for x-or-y-but-not-both is a complete proof for two inputs. The 1969 label refers to Minsky and Papert&#39;s <em>Perceptrons</em>; the film says only that the book made this the best-known limit of one neuron. <em>Render:</em> none yet for this version of the film. <em>Addressable:</em> every object has a name and at least one class, and the scene is marked with <code>requireLabels</code>.</div>
 
