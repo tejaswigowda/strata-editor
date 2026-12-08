@@ -24,6 +24,7 @@ import { extractCode, buildMessages, buildQAMessages, sceneContextString, addres
 import { AIEngine, getModelList } from './AIEngine.js';
 import { objectToJS, sceneToJS } from './scene/codegen.js';
 import { simplifyAllCameras } from './intelligence/cameraMoveEdit.js';
+import { importSibyl, installSibylShellTwins } from './intelligence/sibylImport.js';
 import { sceneEqual } from './scene/sceneEqual.js';
 import { stampExport } from './export/glbStamp.js';
 import { exportWarnings } from './export/records.js';
@@ -90,6 +91,7 @@ const TYPE_WORDS = {
 
 function Shell( editor ) {
 
+	installSibylShellTwins();
 	const signals = editor.signals;
 
 	// The toon module (WebGPU MToon) is loaded in the background so toon() / toonMaterial() are
@@ -571,6 +573,8 @@ function Shell( editor ) {
 		{ w: 'isValidSelector', k: 'fn' }, { w: 'listSelectors', k: 'fn' },
 		{ w: 'subtitles', k: 'fn' }, { w: 'setSubtitles', k: 'fn' }, { w: 'importSrt', k: 'fn' }, { w: 'exportSrt', k: 'fn' },
 		{ w: 'holdTimelineAt', k: 'fn' },
+		{ w: 'importSibyl', k: 'fn' },
+		{ w: 'sibylFov', k: 'fn' }, { w: 'sibylDepth', k: 'fn' }, { w: 'sibylWorld', k: 'fn' }, { w: 'sibylPlate', k: 'fn' },
 
 		// ── Ops ──
 		{ w: 'op', k: 'fn' }, { w: 'ops', k: 'fn' }, { w: 'listOps', k: 'fn' },
@@ -1648,7 +1652,8 @@ function Shell( editor ) {
 
 			// Scope vars become named parameters of a new Function; direct eval()
 			// inside that function reliably sees all parameters as local variables.
-			const query = makeQuery( editor ); // shared selector-picker ($S, Pick, pick)
+			const baseQuery = makeQuery( editor );
+			const query = Object.assign( value => baseQuery( value?.isObject3D ? [ value ] : value ), baseQuery );
 			const motion = makeMotion( editor ); // $M — motion edit lists (cut captured clips as data)
 			const segment = makeSegment( editor, { THREE: window.THREE, commands: { AddObjectCommand, RemoveObjectCommand, SetMaterialCommand, MultiCmdsCommand }, query, index: indexSubtree } ); // SEG — cut a textured mesh into named parts
 
@@ -1684,6 +1689,7 @@ function Shell( editor ) {
 			
 			const scope = {
 				editor,
+				importSibyl: ( urlOrFiles, options ) => importSibyl( editor, urlOrFiles, options ),
 				THREE:   window.THREE,
 				get scene()    { return editor.scene; },
 				get camera()   { return editor.camera; },
@@ -2820,7 +2826,9 @@ function Shell( editor ) {
 				simplifyCameras: function ( opts ) {
 
 					const { dryRun, ...rest } = opts && typeof opts === 'object' ? opts : typeof opts === 'string' ? { preset: opts } : { tolerance: opts };
-					const r = simplifyAllCameras( editor, rest, { dryRun: !! dryRun } );
+					const cameras = Object.fromEntries( Object.entries( editor.cameras ).filter( ( [ , camera ] ) => ! camera.userData.sibyl?.locked ) );
+					const unlockedEditor = new Proxy( editor, { get: ( target, key ) => key === 'cameras' ? cameras : Reflect.get( target, key ) } );
+					const r = simplifyAllCameras( unlockedEditor, rest, { dryRun: !! dryRun } );
 					appendOutput( `${ r.cameras } camera${ r.cameras === 1 ? '' : 's' }: ${ r.before } → ${ r.after } keys${ dryRun ? ' (preview, nothing changed)' : '' }`, 'info' );
 					return r;
 

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import { UIPanel, UIDiv, UIRow, UIText, UIButton, UISelect, UINumber, UICheckbox, UITextArea, UIInput } from './libs/ui.js';
 import { holdTimelineAt, getImportedClips } from './intelligence/timelineController.js';
+import { prepareSibylFrame, withSibylRenderState } from './intelligence/sibylImport.js';
 import { findCallcards, refreshCallcard } from './Callcard.js';
 import { swapNodeMaterials } from './toon/WebGLFallback.js';
 import { RENDER_CLEAR_COLOR, LinearOutput, applyRenderSettings, webglEnvironment } from './toon/RenderPipeline.js';
@@ -387,7 +388,7 @@ function SidebarRender( editor ) {
 		const fpsRow = new UIRow();
 		fpsRow.add( new UIText( 'FPS' ).setClass( 'Label' ) );
 		S.fpsSelect = new UISelect().setWidth( '160px' );
-		S.fpsSelect.setOptions( { '24': '24', '30': '30', '60': '60' } );
+		S.fpsSelect.setOptions( { '24': '24', '25': '25', '30': '30', '60': '60' } );
 		S.fpsSelect.setValue( '60' );
 		fpsRow.add( S.fpsSelect );
 		pane.add( fpsRow );
@@ -514,7 +515,7 @@ function SidebarRender( editor ) {
 
 			const d = timelineDuration();
 			if ( S.modeSelect.getValue() !== 'offline' || ! ( d > 0 ) ) { contractText.setValue( '' ); return; }
-			const fps = parseInt( S.fpsSelect.getValue(), 10 );
+			const fps = Number( S.fpsSelect.getValue() );
 			const total = frameCount( S.outputDuration( d ), fps );
 			const range = resolveRange( S.rangeStart.getValue().trim(), S.rangeEnd.getValue().trim(), total );
 			contractText.setValue( range.error ? range.error : contractLine( range.count, fps, readMsPerFrame() ) );
@@ -537,7 +538,7 @@ function SidebarRender( editor ) {
 
 			const [ width, height ] = S.resolutionSelect.getValue().split( 'x' ).map( Number );
 			const d = timelineDuration();
-			namePreview.setValue( '\u2192 ' + S.videoBaseName( { width, height, fps: parseInt( S.fpsSelect.getValue(), 10 ), duration: d > 0 ? S.outputDuration( d ) : 0 } ) + '.mp4' );
+			namePreview.setValue( '\u2192 ' + S.videoBaseName( { width, height, fps: Number( S.fpsSelect.getValue() ), duration: d > 0 ? S.outputDuration( d ) : 0 } ) + '.mp4' );
 
 		};
 
@@ -916,8 +917,41 @@ function SidebarRender( editor ) {
 
 	// Cheap + debounced: covers load (setScene), camera renames, timeline edits.
 	let seqRefreshTimer = null;
+	let sibylSourceSettings = null;
+	let beforeSibylRenderSettings = null;
 	function scheduleSeqRefresh() {
 
+		const source = editor.scene.userData.sibylRender;
+		if ( source && source !== sibylSourceSettings ) {
+
+			if ( ! beforeSibylRenderSettings ) beforeSibylRenderSettings = { fps: flat.fpsSelect.getValue(), resolution: resolutionSelect.getValue() };
+			const fps = String( source.fps );
+			if ( ! Array.from( flat.fpsSelect.dom.options ).some( option => option.value === fps ) ) flat.fpsSelect.dom.add( new Option( fps, fps ) );
+			flat.fpsSelect.setValue( fps );
+			const size = `${ source.width }x${ source.height }`;
+			if ( ! Array.from( resolutionSelect.dom.options ).some( option => option.value === size ) ) resolutionSelect.dom.add( new Option( `${ source.width } × ${ source.height } (Sibyl)`, size ) );
+			resolutionSelect.setValue( size );
+			sibylSourceSettings = source;
+			flat.refreshContract();
+			flat.refreshNamePreview();
+			window.dispatchEvent( new CustomEvent( 'strata:render-output-changed' ) );
+
+		}
+		if ( ! source ) {
+
+			if ( beforeSibylRenderSettings ) {
+
+				flat.fpsSelect.setValue( beforeSibylRenderSettings.fps );
+				resolutionSelect.setValue( beforeSibylRenderSettings.resolution );
+				beforeSibylRenderSettings = null;
+				flat.refreshContract();
+				flat.refreshNamePreview();
+				window.dispatchEvent( new CustomEvent( 'strata:render-output-changed' ) );
+
+			}
+			sibylSourceSettings = null;
+
+		}
 		clearTimeout( seqRefreshTimer );
 		seqRefreshTimer = setTimeout( refreshSequencer, 200 );
 
@@ -1693,7 +1727,7 @@ function SidebarRender( editor ) {
 		const shots = getShots().slice();
 		const fallbackCamera = editor.camera; // no shots -> render through Edit Camera throughout
 		const [ width, height ] = ( is360 ? equirectResolutionSelect : resolutionSelect ).getValue().split( 'x' ).map( Number );
-		const fps = parseInt( S.fpsSelect.getValue(), 10 );
+		const fps = Number( S.fpsSelect.getValue() );
 		const skip = S.skipSeconds( duration );
 		const renderLength = S.outputDuration( duration );
 		const totalFrames = frameCount( renderLength, fps );
@@ -1894,7 +1928,7 @@ function SidebarRender( editor ) {
 			for ( const s of shots ) camerasUsed.add( cameraOf( s ) );
 			for ( const cam of camerasUsed ) {
 
-				if ( cam.isPerspectiveCamera ) {
+				if ( cam.isPerspectiveCamera && ! cam.userData.sibyl?.locked ) {
 
 					const prevAspect = cam.aspect;
 					cam.aspect = aspect;
@@ -2116,14 +2150,19 @@ function SidebarRender( editor ) {
 		const gl = renderer.getContext();
 		function renderThrough( cam ) {
 
-			if ( is360 ) renderEquirectFace( cam ); else output.render( scene, cam );
+			withSibylRenderState( scene, () => {
+
+				if ( is360 ) renderEquirectFace( cam ); else output.render( scene, cam );
+
+			}, cam );
 			gl.finish();
 
 		}
 
-		function drawFrame( outT, t, shotT ) {
+		async function drawFrame( outT, t, shotT ) {
 
 			holdTimelineAt( editor, t );
+			await prepareSibylFrame( scene, t );
 			const state = shotStateAt( shotT );
 
 			if ( state.from ) {
@@ -2180,7 +2219,7 @@ function SidebarRender( editor ) {
 					if ( cancelRequested ) break;
 					const n = order[ i ];
 					const { outT, t, shotT } = frameTimes( n, fps, skip, duration );
-					drawFrame( outT, t, shotT );
+					await drawFrame( outT, t, shotT );
 					hashes[ n ] = await hashFrame( readFrame() );
 					if ( i % 10 === 0 ) { setProgress( i / order.length, `Checking frame order from a clean state: ${ i + 1 } / ${ order.length }` ); await yieldToEventLoop(); }
 
@@ -2256,7 +2295,7 @@ function SidebarRender( editor ) {
 					if ( encodeError ) throw encodeError;
 
 					const { outT, t, shotT } = frameTimes( n, fps, skip, duration );
-					drawFrame( outT, t, shotT );
+					await drawFrame( outT, t, shotT );
 					if ( hashing ) {
 
 						const slot = n - range.start;
@@ -2333,7 +2372,7 @@ function SidebarRender( editor ) {
 					// Shot/camera-cut blend time is intentionally NOT clamped to `duration` like `t` — a shot cut placed
 					// right at the timeline's end (e.g. a fade into a trailing call card) would otherwise freeze stuck at
 					// the START of its transition for the whole tail, instead of finishing the fade.
-					drawFrame( outT, t, skip + outT );
+					await drawFrame( outT, t, skip + outT );
 					drawn ++;
 
 					if ( videoTrack.requestFrame ) videoTrack.requestFrame();

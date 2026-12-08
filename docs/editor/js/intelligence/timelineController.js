@@ -13,6 +13,7 @@ import { importedClipsOf, directivesByClip, sampleClipState, clipDirectiveProble
 import { editedPlayback } from './motionEditRuntime.js';
 import { applyFaceAt } from './faceRuntime.js';
 import { setTransparent } from './materialFlags.js';
+import { applySibylFrameState } from './sibylImport.js';
 
 /** Remove any previously compiled Timeline clip from scene.animations. */
 function stripTimelineClip( editor ) {
@@ -331,7 +332,13 @@ export function holdTimelineAt( editor, t ) {
 
 	const actions = getTimelineTargetActions( editor );
 	const importedAny = holdImportedClipsAt( editor, t );
-	if ( actions.length === 0 && ! importedAny ) return applyFaceAt( editor, t );
+	if ( actions.length === 0 && ! importedAny ) {
+
+		const result = applyFaceAt( editor, t );
+		applySibylFrameState( editor.scene, t );
+		return result;
+
+	}
 	for ( const a of actions ) {
 
 		a.play(); // idempotent activation — does NOT reset time/paused if already active
@@ -343,6 +350,7 @@ export function holdTimelineAt( editor, t ) {
 	editor.mixer.update( 0 );
 	applyFaceAt( editor, t ); // the authored face goes on top of the posed body (morph weights, eye + head aim)
 	refreshCameraProjections( editor ); // fov tracks write camera.fov but never the projection matrix
+	applySibylFrameState( editor.scene, t );
 	syncMaterialTransparency( editor );
 	return true;
 

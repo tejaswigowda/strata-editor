@@ -24,6 +24,7 @@ import { isRecordScene, canonicalForm, framing, FRAMING } from './export/records
 import { regenerateRecords } from './export/regenerate.js';
 import { OpLog, snapshotState, flatState } from './export/oplog.js';
 import { openOpLog, declareActor } from './export/oplogStore.js';
+import { restoreSibylScene, disposeSibylScene, refreshSibylObject, withSibylProjectionState } from './intelligence/sibylImport.js';
 
 var _DEFAULT_CAMERA = new THREE.PerspectiveCamera( 50, 1, 0.001, 1e10 );
 
@@ -171,6 +172,7 @@ function Editor( { storageFree = false } = {} ) {
 	this.signals.objectChanged.add( object => {
 
 		invalidateRestState( object );
+		refreshSibylObject( object );
 		const sun = this.scene.userData.sun;
 		if ( sun && ( object === this.scene || object.uuid === sun.source || object.uuid === sun.light ) ) applySceneSun( this.scene );
 
@@ -305,6 +307,16 @@ Editor.prototype = {
 
 		this.signals.objectAdded.dispatch( object );
 		this.signals.sceneGraphChanged.dispatch();
+		if ( object.userData.sibyl?.manifest ) {
+
+			restoreSibylScene( object, () => { this.needsContentRender = true; } ).catch( error => {
+
+				console.error( error );
+				alert( error.message );
+
+			} );
+
+		}
 
 	},
 
@@ -740,6 +752,7 @@ Editor.prototype = {
 
 	clear: function () {
 
+		const previousObjects = this.scene.children.slice();
 		this.history.clear();
 		if ( this.oplog ) this.oplog.note( 'reset' );   // File, New: what was done before is not in the scene any more
 		this.storage?.clear();
@@ -764,6 +777,7 @@ Editor.prototype = {
 			this.removeObject( objects[ 0 ] );
 
 		}
+		for ( const object of previousObjects ) disposeSibylScene( object );
 
 		this.signals.sceneGraphChanged.active = true;
 
@@ -877,6 +891,8 @@ Editor.prototype = {
 			console.warn( 'Editor: shader presets could not be restored; the scene keeps its standard-material twins', e );
 
 		}
+
+		await restoreSibylScene( scene, () => { this.needsContentRender = true; } );
 
 		// Reattach animation clips (saved separately in toJSON) to their owners by
 		// uuid, before setScene() moves the objects into the live scene.
@@ -1008,7 +1024,7 @@ Editor.prototype = {
 			// withCanonicalRestState's own doc comment for why this matters. Also
 			// strip edge-outline helper children (see withoutEdgeOutlines) since
 			// their EdgesGeometry can't round-trip through ObjectLoader.
-			scene: withAuthoredText( this.scene, () => withCanonicalRestState( this.scene, () => withoutEdgeOutlines( this.scene, () => withoutBakedTextures( this.scene, () => this.scene.toJSON() ) ) ) ),
+			scene: withSibylProjectionState( this.scene, () => withAuthoredText( this.scene, () => withCanonicalRestState( this.scene, () => withoutEdgeOutlines( this.scene, () => withoutBakedTextures( this.scene, () => this.scene.toJSON() ) ) ) ) ),
 			animations: animations,
 			scripts: this.scripts,
 			history: this.history.toJSON(),

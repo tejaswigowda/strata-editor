@@ -15,6 +15,7 @@ import { normalizeSkinIndices } from './mesh/skinIndices.js';
 
 import { runImportPipeline } from './import/pipeline.js';
 import { labelClipRoots } from './intelligence/clipControl.js';
+import { importSibyl, restoreSibylScene } from './intelligence/sibylImport.js';
 
 import { optimizeObject, formatBytes, createProgressBanner } from './mesh/GeometryOptimizer.js';
 
@@ -189,11 +190,26 @@ function Loader( editor ) {
 
 	};
 
-	this.loadFiles = function ( files, filesMap ) {
+	this.loadFiles = async function ( files, filesMap ) {
 
 		if ( files.length > 0 ) {
 
 			filesMap = filesMap || LoaderUtils.createFilesMap( files );
+			const folderFiles = Object.entries( filesMap ).map( ( [ path, file ] ) => ( { name: file.name, webkitRelativePath: path, arrayBuffer: () => file.arrayBuffer(), text: () => file.text() } ) );
+			const manifest = folderFiles.find( file => file.name === 'manifest.json' );
+			if ( manifest ) {
+
+				try {
+
+					const schema = JSON.parse( await manifest.text() ).schema;
+					if ( typeof schema === 'string' && schema.startsWith( 'manteia.sibyl.layers/' ) ) {
+
+						return await importSibyl( editor, folderFiles, { name: manifest.webkitRelativePath.split( '/' ).at( - 2 ) || 'import' } );
+
+					}
+				} catch ( error ) { console.error( error ); alert( error.message ); return; }
+
+			}
 
 			const normalizeLookupPath = function ( path ) {
 
@@ -1022,7 +1038,8 @@ function Loader( editor ) {
 
 				reader.addEventListener( 'load', async function ( event ) {
 
-					await handleZIP( event.target.result, release );
+					try { await handleZIP( event.target.result, release ); }
+					catch ( error ) { console.error( error ); alert( error.message ); }
 
 				}, false );
 				reader.readAsArrayBuffer( file );
@@ -1103,9 +1120,14 @@ function Loader( editor ) {
 				const loader = new THREE.ObjectLoader();
 				loader.setResourcePath( scope.texturePath );
 
-				loader.parse( data, function ( result ) {
+				loader.parse( data, async function ( result ) {
 
-					editor.execute( new AddObjectCommand( editor, result ) );
+					try {
+
+						await restoreSibylScene( result, () => { editor.needsContentRender = true; } );
+						editor.execute( new AddObjectCommand( editor, result ) );
+
+					} catch ( error ) { console.error( error ); alert( error.message ); }
 
 				} );
 
@@ -1131,6 +1153,18 @@ function Loader( editor ) {
 	async function handleZIP( contents, release ) {
 
 		const zip = unzipSync( new Uint8Array( contents ) );
+		const sibylManifest = Object.keys( zip ).find( path => /(^|\/)manifest\.json$/.test( path ) && ! path.startsWith( '__MACOSX/' ) );
+		if ( sibylManifest ) {
+
+			const manifest = JSON.parse( strFromU8( zip[ sibylManifest ] ) );
+			if ( typeof manifest.schema === 'string' && manifest.schema.startsWith( 'manteia.sibyl.layers/' ) ) {
+
+				await importSibyl( editor, new Uint8Array( contents ), { name: sibylManifest.split( '/' ).at( - 2 ) || 'import' } );
+				return;
+
+			}
+
+		}
 
 		// Build a lookup map with NFC-normalized keys to handle
 		// unicode normalization differences (e.g. NFD vs NFC)
