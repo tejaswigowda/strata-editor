@@ -330,3 +330,26 @@ export function sibylCardFrustum( fovDegrees, aspect, distance, { cx, cy, fx, fy
 	return { width: frustumWidth, height: frustumHeight, centerX, centerY };
 
 }
+
+// A Sibyl actor published as an HLS stacked-alpha release; loaded by sibylStream.js.
+const HEX = /^[0-9a-f]{64}$/;
+
+export function validateSibylStream( stream ) {
+
+	if ( ! stream || stream.type !== 'hls-stacked-alpha' ) throw new Error( 'Sibyl stream type must be "hls-stacked-alpha".' );
+	let master;
+	try { master = new URL( stream.master ); } catch ( e ) { throw new Error( 'Sibyl stream master must be an absolute URL.' ); }
+	if ( master.protocol !== 'https:' || ! /\/master\.m3u8$/.test( master.pathname ) ) throw new Error( 'Sibyl stream master must be an https .../master.m3u8 URL.' );
+	if ( ! HEX.test( stream.manifest ) ) throw new Error( 'Sibyl stream manifest must be the SHA-256 of the release\'s files.sha256.' );
+	for ( const key of [ 'width', 'height', 'matteY', 'stackedHeight', 'frames' ] ) if ( ! Number.isInteger( stream[ key ] ) || stream[ key ] <= 0 ) throw new Error( `Sibyl stream ${ key } must be a positive integer.` );
+	for ( const mirror of stream.mirrors ?? [] ) {
+
+		let url;
+		try { url = new URL( mirror ); } catch ( e ) { throw new Error( 'Sibyl stream mirrors must be absolute URLs.' ); }
+		if ( url.protocol !== 'https:' || ! url.pathname.endsWith( '/' ) ) throw new Error( 'Sibyl stream mirrors must be https folder URLs ending in "/".' );
+
+	}
+	if ( stream.matteY < stream.height || stream.stackedHeight < stream.matteY + stream.height ) throw new Error( 'Sibyl stream layout does not fit: picture at 0, matte at matteY, both height tall.' );
+	return stream;
+
+}

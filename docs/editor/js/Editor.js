@@ -241,6 +241,9 @@ Editor.prototype = {
 		this.scene.fog = scene.fog;
 		this.scene.backgroundBlurriness = scene.backgroundBlurriness;
 		this.scene.backgroundIntensity = scene.backgroundIntensity;
+		this.scene.backgroundRotation.copy( scene.backgroundRotation );
+		this.scene.environmentRotation.copy( scene.environmentRotation );
+		this.scene.environmentIntensity = scene.environmentIntensity;
 
 		this.scene.userData = JSON.parse( JSON.stringify( scene.userData ) );
 

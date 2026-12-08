@@ -1,6 +1,6 @@
 import * as THREE from '../../../build/three.module.js';
 import { unzipSync, strFromU8 } from '../../../examples/jsm/libs/fflate.module.js';
-import { validateSibylPackage, buildSibylCameraFrames, buildSibylCameraEvents, applySibylProjection, estimateSibylUp, estimateSibylFloor, estimateSibylScale, sibylCardFrustum } from './sibylCore.js';
+import { validateSibylPackage, validateSibylStream, buildSibylCameraFrames, buildSibylCameraEvents, applySibylProjection, estimateSibylUp, estimateSibylFloor, estimateSibylScale, sibylCardFrustum } from './sibylCore.js';
 import { AddObjectCommand } from '../commands/AddObjectCommand.js';
 import { SetValueCommand } from '../commands/SetValueCommand.js';
 import { SetTimelineCommand } from '../commands/SetTimelineCommand.js';
@@ -207,6 +207,8 @@ function updateShot( root, time ) {
 		card.position.set( size.centerX, size.centerY, - distance );
 		card.scale.set( size.width, size.height, 1 );
 		if ( meta.actor ) card.visible = !! data.tracks.actors[ meta.actor ].frames.find( item => item.f === index )?.visible;
+		const caster = runtime.casters?.get( card );
+		if ( caster ) placeShadowCaster( root, runtime, card, caster );
 
 	}
 
@@ -237,27 +239,114 @@ function cardMaterial( texture, actor ) {
 
 }
 
+// An asset published as HLS (ref.stream, see sibylStream.js) is the shared source and decodes the same in any browser. The local
+// original is only a fallback when the stream cannot be fetched or verified, and that is logged, not silent.
+async function streamTexture( stream, info ) {
+
+	const [ { loadSibylStream }, { FrameSequenceTexture } ] = await Promise.all( [ import( './sibylStream.js' ), import( './sibylVideo.js' ) ] );
+	const { video, layout } = await loadSibylStream( stream );
+	const texture = await FrameSequenceTexture.fromStackedAlpha( video, { layout, fps: info.fps, frameCount: info.frameCount, maxCacheFrames: 12 } );
+	try {
+
+		if ( texture.width !== info.width || texture.height !== info.height || texture.totalFrames !== info.frameCount ) throw new Error( 'Sibyl stream dimensions/frame count do not match manifest.source.' );
+		texture.colorSpace = THREE.SRGBColorSpace;
+		return texture;
+
+	} catch ( error ) { texture.dispose(); throw error; }
+
+}
+
+async function mediaTexture( ref, info, actor ) {
+
+	if ( ref?.stream ) {
+
+		try { return await streamTexture( ref.stream, info ); } catch ( streamError ) {
+
+			if ( ! actor ) throw streamError;
+			let bytes;
+			try { bytes = await loadSibylMedia( ref ); } catch ( e ) { throw streamError; }
+			console.warn( `Sibyl: HLS stream for "${ ref.name }" failed (${ streamError.message }); using the local original instead.` );
+			return videoTexture( bytes, info, actor );
+
+		}
+
+	}
+	return videoTexture( await loadSibylMedia( ref ), info, actor );
+
+}
+
+// The actor card faces the camera, so its own shadow would be the full rectangle seen at whatever angle the sun happens to
+// have. Each actor gets an invisible caster instead: a card of the same size and position that stands upright and faces the
+// sun, so its shadow is the video's silhouette. The shadow pass reads the material's own map and alphaTest (WebGPU ignores
+// customDepthMaterial), so the caster carries the live video texture and writes no colour or depth. Casters are runtime-only:
+// root.toJSON detaches them and restoreSibylShot rebuilds them.
+function createShadowCaster( card, texture ) {
+
+	const caster = new THREE.Mesh( new THREE.PlaneGeometry( 1, 1 ), new THREE.MeshBasicMaterial( { map: texture, alphaTest: 0.5, colorWrite: false, depthWrite: false, side: THREE.DoubleSide } ) );
+	caster.name = `${ card.name }_shadow`;
+	caster.castShadow = true;
+	caster.frustumCulled = false;
+	caster.raycast = () => {};
+	caster.userData.sibylShadowCaster = true;
+	return caster;
+
+}
+
+const shadowScratch = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), m: new THREE.Matrix4(), forward: new THREE.Vector3( 0, 0, 1 ) };
+
+function placeShadowCaster( root, runtime, card, caster ) {
+
+	const t = shadowScratch;
+	let sun = runtime.sun;
+	if ( ! sun || ! sun.parent ) {
+
+		sun = null;
+		root.parent?.traverse( node => { if ( ! sun && node.isDirectionalLight && node.castShadow ) sun = node; } );
+		runtime.sun = sun;
+
+	}
+	caster.visible = !! sun && card.visible;
+	if ( ! sun ) return;
+	card.parent.updateWorldMatrix( true, false );
+	card.updateMatrix();
+	card.matrixWorld.multiplyMatrices( card.parent.matrixWorld, card.matrix );
+	card.matrixWorld.decompose( t.p, t.q, t.s );
+	sun.updateWorldMatrix( true, false );
+	sun.target.updateWorldMatrix( true, false );
+	t.a.setFromMatrixPosition( sun.matrixWorld ).sub( t.b.setFromMatrixPosition( sun.target.matrixWorld ) );
+	t.a.y = 0;
+	if ( t.a.lengthSq() < 1e-8 ) t.a.set( 0, 0, 1 );
+	t.q.setFromUnitVectors( t.forward, t.a.normalize() );
+	t.s.x = Math.abs( t.s.x ); t.s.y = Math.abs( t.s.y ); t.s.z = 1;
+	root.updateWorldMatrix( true, false );
+	t.m.copy( root.matrixWorld ).invert().multiply( new THREE.Matrix4().compose( t.p, t.q, t.s ) );
+	t.m.decompose( caster.position, caster.quaternion, caster.scale );
+
+}
+
 export async function restoreSibylShot( root ) {
 
 	if ( runtimes.has( root ) ) return;
 	const data = root.userData.sibyl;
 	const camera = root.getObjectByName( data.cameraName );
 	if ( ! camera?.isPerspectiveCamera ) throw new Error( 'Sibyl saved shot camera is missing.' );
-	const textures = [], cards = [];
+	const textures = [], cards = [], casters = new Map();
 	try {
 
 		for ( const child of camera.children ) {
 
 			const meta = child.userData.sibyl;
 			if ( ! meta?.asset ) continue;
-			const texture = await videoTexture( await loadSibylMedia( data.assets[ meta.asset ] ), data.info, !! meta.actor );
+			const texture = await mediaTexture( data.assets[ meta.asset ], data.info, !! meta.actor );
 			textures.push( texture );
 			child.material = cardMaterial( texture, !! meta.actor );
+			if ( meta.actor ) casters.set( child, createShadowCaster( child, texture ) );
 			cards.push( child );
 
 		}
-		const runtime = { camera, textures, cards, index: 0, world: JSON.stringify( data.world ) };
+		const runtime = { camera, textures, cards, casters, index: 0, world: JSON.stringify( data.world ) };
 		runtimes.set( root, runtime );
+		for ( const caster of casters.values() ) root.add( caster );
 		applyWorld( root, false );
 		updateShot( root, 0 );
 		// Neither source video nor canvas snapshots may enter scene/history JSON.
@@ -265,8 +354,14 @@ export async function restoreSibylShot( root ) {
 
 			const maps = cards.map( card => [ card.material, card.material.map ] );
 			for ( const [ material ] of maps ) material.map = null;
+			for ( const caster of casters.values() ) this.remove( caster );
 			try { return THREE.Object3D.prototype.toJSON.call( this, meta ); }
-			finally { for ( const [ material, map ] of maps ) material.map = map; }
+			finally {
+
+				for ( const [ material, map ] of maps ) material.map = map;
+				for ( const caster of casters.values() ) this.add( caster );
+
+			}
 
 		};
 
@@ -365,6 +460,7 @@ export function disposeSibylScene( scene ) {
 		if ( ! runtime ) return;
 		runtime.disposed = true;
 		runtime.textures.forEach( texture => texture.dispose() );
+		for ( const caster of runtime.casters?.values() ?? [] ) { caster.removeFromParent(); caster.geometry.dispose(); caster.material.dispose(); }
 		runtimes.delete( root );
 
 	} );
@@ -475,6 +571,22 @@ export function installSibylShellTwins() {
 
 			if ( ! node.userData.sibyl?.manifest ) throw new Error( 'sibylPlate requires a Sibyl shot group.' );
 			return { object: node, change: data => { data.sibyl.plateInRender = visible; } };
+
+		} );
+
+	};
+	ChainableSet.prototype.sibylStream = function ( asset, stream ) {
+
+		return editTwin( this, 'Sibyl stream', node => {
+
+			if ( ! node.userData.sibyl?.manifest ) throw new Error( 'sibylStream requires a Sibyl shot group.' );
+			if ( ! node.userData.sibyl.assets?.[ asset ] ) throw new Error( `Sibyl shot has no asset "${ asset }".` );
+			return { object: node, change: data => {
+
+				if ( stream === null ) delete data.sibyl.assets[ asset ].stream;
+				else data.sibyl.assets[ asset ].stream = validateSibylStream( clone( stream ) );
+
+			} };
 
 		} );
 

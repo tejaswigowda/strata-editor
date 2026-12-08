@@ -23,7 +23,7 @@ function boxes( bytes, start, end ) {
 
 		} else if ( size === 0 ) size = end - p;
 		if ( size < header || size > end - p ) fail( `invalid ${ type } box size` );
-		result.push( { type, start: p + header, end: p + size } );
+		result.push( { type, start: p + header, end: p + size, offset: p } );
 		p += size;
 
 	}
@@ -52,6 +52,45 @@ function table( view, box, entrySize, read ) {
 	const count = view.getUint32( box.start + 4 );
 	need( box, 8, count * entrySize );
 	return Array.from( { length: count }, ( _, i ) => read( box.start + 8 + i * entrySize ) );
+
+}
+
+/** The AVC decoder configuration of a track's single avc1 sample description (a stsd box). */
+function readAvcSampleEntry( bytes, view, stsd ) {
+
+	need( stsd, 0, 8 );
+	if ( bytes[ stsd.start ] !== 0 ) fail( 'unknown stsd version' );
+	if ( view.getUint32( stsd.start + 4 ) !== 1 ) fail( 'exactly one AVC sample description is required' );
+	const descriptions = boxes( bytes, stsd.start + 8, stsd.end );
+	if ( descriptions.length !== 1 || descriptions[ 0 ].type !== 'avc1' ) fail( 'only avc1 H.264 video is supported' );
+	const desc = descriptions[ 0 ];
+	need( desc, 0, 78 );
+	if ( view.getUint16( desc.start + 6 ) !== 1 ) fail( 'external or invalid sample data reference' );
+	const width = view.getUint16( desc.start + 24 ), height = view.getUint16( desc.start + 26 );
+	if ( ! width || ! height ) fail( 'invalid AVC dimensions' );
+	const avcC = one( boxes( bytes, desc.start + 78, desc.end ), 'avcC' );
+	need( avcC, 0, 7 );
+	const configBytes = bytes.slice( avcC.start, avcC.end );
+	if ( configBytes[ 0 ] !== 1 || ( configBytes[ 4 ] & 3 ) === 2 ) fail( 'invalid avcC configuration' );
+	let cp = 6;
+	const readParameterSets = ( count ) => {
+
+		if ( ! count ) fail( 'avcC requires SPS and PPS' );
+		for ( let i = 0; i < count; i ++ ) {
+
+			if ( cp + 2 > configBytes.length ) fail( 'truncated avcC parameter set' );
+			const length = configBytes[ cp ] * 256 + configBytes[ cp + 1 ]; cp += 2;
+			if ( ! length || cp + length > configBytes.length ) fail( 'invalid avcC parameter set' );
+			cp += length;
+
+		}
+
+	};
+	readParameterSets( configBytes[ 5 ] & 31 );
+	if ( cp >= configBytes.length ) fail( 'truncated avcC PPS count' );
+	readParameterSets( configBytes[ cp ++ ] );
+	const codec = `avc1.${ Array.from( configBytes.subarray( 1, 4 ), ( b ) => b.toString( 16 ).padStart( 2, '0' ) ).join( '' ) }`;
+	return { codec, codedWidth: width, codedHeight: height, description: configBytes };
 
 }
 
@@ -133,40 +172,7 @@ export function demuxMp4( input ) {
 	}
 	const stbl = one( minfBoxes, 'stbl' );
 	const st = children( stbl );
-	const stsd = one( st, 'stsd' );
-	need( stsd, 0, 8 );
-	if ( bytes[ stsd.start ] !== 0 ) fail( 'unknown stsd version' );
-	if ( view.getUint32( stsd.start + 4 ) !== 1 ) fail( 'exactly one AVC sample description is required' );
-	const descriptions = boxes( bytes, stsd.start + 8, stsd.end );
-	if ( descriptions.length !== 1 || descriptions[ 0 ].type !== 'avc1' ) fail( 'only avc1 H.264 video is supported' );
-	const desc = descriptions[ 0 ];
-	need( desc, 0, 78 );
-	if ( view.getUint16( desc.start + 6 ) !== 1 ) fail( 'external or invalid sample data reference' );
-	const width = view.getUint16( desc.start + 24 ), height = view.getUint16( desc.start + 26 );
-	if ( ! width || ! height ) fail( 'invalid AVC dimensions' );
-	const avcC = one( boxes( bytes, desc.start + 78, desc.end ), 'avcC' );
-	need( avcC, 0, 7 );
-	const configBytes = bytes.slice( avcC.start, avcC.end );
-	if ( configBytes[ 0 ] !== 1 || ( configBytes[ 4 ] & 3 ) === 2 ) fail( 'invalid avcC configuration' );
-	let cp = 6;
-	const readParameterSets = ( count ) => {
-
-		if ( ! count ) fail( 'avcC requires SPS and PPS' );
-		for ( let i = 0; i < count; i ++ ) {
-
-			if ( cp + 2 > configBytes.length ) fail( 'truncated avcC parameter set' );
-			const length = configBytes[ cp ] * 256 + configBytes[ cp + 1 ]; cp += 2;
-			if ( ! length || cp + length > configBytes.length ) fail( 'invalid avcC parameter set' );
-			cp += length;
-
-		}
-
-	};
-	readParameterSets( configBytes[ 5 ] & 31 );
-	if ( cp >= configBytes.length ) fail( 'truncated avcC PPS count' );
-	readParameterSets( configBytes[ cp ++ ] );
-	const codec = `avc1.${ Array.from( configBytes.subarray( 1, 4 ), ( b ) => b.toString( 16 ).padStart( 2, '0' ) ).join( '' ) }`;
-	const config = { codec, codedWidth: width, codedHeight: height, description: configBytes };
+	const config = readAvcSampleEntry( bytes, view, one( st, 'stsd' ) );
 
 	const sz = one( st, 'stsz' ); need( sz, 0, 12 );
 	if ( bytes[ sz.start ] !== 0 ) fail( 'unknown stsz version' );
@@ -253,6 +259,167 @@ export function demuxMp4( input ) {
 
 	} );
 	const presentationOrder = samples.map( ( _, i ) => i ).filter( ( i ) => ! edit || samples[ i ].inEdit ).sort( ( a, b ) => samples[ a ].timestamp - samples[ b ].timestamp );
+	if ( ! presentationOrder.length ) fail( 'edit contains no video frames' );
+	if ( presentationOrder.some( ( n, i ) => i && samples[ n ].timestamp === samples[ presentationOrder[ i - 1 ] ].timestamp ) ) fail( 'duplicate presentation timestamps' );
+	return { config, samples, presentationOrder };
+
+}
+
+const asBytes = ( input, label ) => {
+
+	if ( input instanceof ArrayBuffer ) return new Uint8Array( input );
+	if ( ArrayBuffer.isView( input ) ) return new Uint8Array( input.buffer, input.byteOffset, input.byteLength );
+	throw new TypeError( `${ label } must be an ArrayBuffer or byte view` );
+
+};
+
+/**
+ * Parse a fragmented MP4 (an init segment plus its media segments, in order, as Strata's HLS packager writes them) into the same
+ * shape as demuxMp4: AVC configuration, decode-order samples and presentation order. One AVC video track only. Sample data is
+ * addressed relative to each segment, so every segment must be its own byte range.
+ */
+export function demuxFragmentedMp4( initInput, segmentInputs ) {
+
+	const init = asBytes( initInput, 'init segment' );
+	const initView = new DataView( init.buffer, init.byteOffset, init.byteLength );
+	const initTop = boxes( init, 0, init.length );
+	const moov = one( initTop, 'moov' );
+	const movie = boxes( init, moov.start, moov.end );
+	const mvex = one( movie, 'mvex' );
+	let trackId = 0, media = null, editBox = null, stsd = null;
+	for ( const trak of movie.filter( ( b ) => b.type === 'trak' ) ) {
+
+		const tk = boxes( init, trak.start, trak.end );
+		const md = boxes( init, one( tk, 'mdia' ).start, one( tk, 'mdia' ).end );
+		const hdlr = one( md, 'hdlr' );
+		need( hdlr, 0, 12 );
+		if ( String.fromCharCode( ...init.subarray( hdlr.start + 8, hdlr.start + 12 ) ) !== 'vide' ) continue;
+		if ( media ) fail( 'multiple video tracks are not supported' );
+		const tkhd = one( tk, 'tkhd' );
+		need( tkhd, 0, 4 );
+		const tkhdVersion = init[ tkhd.start ];
+		trackId = initView.getUint32( tkhd.start + ( tkhdVersion === 1 ? 20 : 12 ) );
+		const edts = one( tk, 'edts', true );
+		if ( edts ) editBox = one( boxes( init, edts.start, edts.end ), 'elst' );
+		media = md;
+		const minf = boxes( init, one( md, 'minf' ).start, one( md, 'minf' ).end );
+		const stbl = one( minf, 'stbl' );
+		stsd = one( boxes( init, stbl.start, stbl.end ), 'stsd' );
+
+	}
+	if ( ! media ) fail( 'no video track' );
+	const mdhd = one( media, 'mdhd' );
+	need( mdhd, 0, 4 );
+	const timescale = initView.getUint32( mdhd.start + ( init[ mdhd.start ] === 1 ? 20 : 12 ) );
+	if ( ! timescale ) fail( 'zero media timescale' );
+	const config = readAvcSampleEntry( init, initView, stsd );
+
+	let defaults = { duration: 0, size: 0, flags: 0 };
+	const trex = boxes( init, mvex.start, mvex.end ).find( ( b ) => b.type === 'trex' && initView.getUint32( b.start + 4 ) === trackId );
+	if ( trex ) {
+
+		need( trex, 0, 24 );
+		defaults = { duration: initView.getUint32( trex.start + 12 ), size: initView.getUint32( trex.start + 16 ), flags: initView.getUint32( trex.start + 20 ) };
+
+	}
+	let mediaTime = 0n;
+	if ( editBox ) {
+
+		need( editBox, 0, 8 );
+		const version = init[ editBox.start ];
+		if ( ( version !== 0 && version !== 1 ) || initView.getUint32( editBox.start + 4 ) !== 1 ) fail( 'only a single media edit is supported' );
+		mediaTime = version === 1 ? initView.getBigInt64( editBox.start + 16 ) : BigInt( initView.getInt32( editBox.start + 12 ) );
+		if ( mediaTime < 0n ) fail( 'empty edits are not supported' );
+
+	}
+
+	const samples = [];
+	let expected = null;
+	for ( const [ number, input ] of Array.from( segmentInputs ).entries() ) {
+
+		const bytes = asBytes( input, `segment ${ number + 1 }` );
+		const view = new DataView( bytes.buffer, bytes.byteOffset, bytes.byteLength );
+		const top = boxes( bytes, 0, bytes.length );
+		for ( const moof of top.filter( ( b ) => b.type === 'moof' ) ) {
+
+			const trafs = boxes( bytes, moof.start, moof.end ).filter( ( b ) => b.type === 'traf' );
+			if ( trafs.length !== 1 ) fail( 'each fragment must hold exactly one track fragment' );
+			const parts = boxes( bytes, trafs[ 0 ].start, trafs[ 0 ].end );
+			const tfhd = one( parts, 'tfhd' );
+			need( tfhd, 0, 8 );
+			const tfhdFlags = view.getUint32( tfhd.start ) & 0xffffff;
+			if ( view.getUint32( tfhd.start + 4 ) !== trackId ) fail( 'fragment belongs to another track' );
+			let p = tfhd.start + 8;
+			let base = moof.offset;
+			const field = ( flag, size ) => {
+
+				if ( ! ( tfhdFlags & flag ) ) return undefined;
+				need( tfhd, p - tfhd.start, size );
+				const value = size === 8 ? Number( view.getBigUint64( p ) ) : view.getUint32( p );
+				p += size;
+				return value;
+
+			};
+			const baseOffset = field( 0x1, 8 );
+			if ( baseOffset !== undefined ) base = baseOffset;
+			field( 0x2, 4 );
+			const fragmentDefaults = { duration: field( 0x8, 4 ) ?? defaults.duration, size: field( 0x10, 4 ) ?? defaults.size, flags: field( 0x20, 4 ) ?? defaults.flags };
+			const tfdt = one( parts, 'tfdt', true );
+			let dts;
+			if ( tfdt ) {
+
+				need( tfdt, 0, 8 );
+				dts = bytes[ tfdt.start ] === 1 ? Number( view.getBigUint64( tfdt.start + 4 ) ) : view.getUint32( tfdt.start + 4 );
+
+			} else dts = expected ?? fail( 'fragment has no tfdt and no preceding fragment' );
+			for ( const trun of parts.filter( ( b ) => b.type === 'trun' ) ) {
+
+				need( trun, 0, 8 );
+				const version = bytes[ trun.start ];
+				const flags = view.getUint32( trun.start ) & 0xffffff;
+				const count = view.getUint32( trun.start + 4 );
+				let q = trun.start + 8;
+				const read = ( flag, signed = false ) => {
+
+					if ( ! ( flags & flag ) ) return undefined;
+					need( trun, q - trun.start, 4 );
+					const value = signed ? view.getInt32( q ) : view.getUint32( q );
+					q += 4;
+					return value;
+
+				};
+				const dataOffset = read( 0x1, true );
+				const firstFlags = read( 0x4 );
+				let position = base + ( dataOffset ?? 0 );
+				for ( let i = 0; i < count; i ++ ) {
+
+					const duration = read( 0x100 ) ?? fragmentDefaults.duration;
+					const size = read( 0x200 ) ?? fragmentDefaults.size;
+					const sampleFlags = read( 0x400 ) ?? ( i === 0 && firstFlags !== undefined ? firstFlags : fragmentDefaults.flags );
+					const offset = read( 0x800, version === 1 ) ?? 0;
+					if ( ! duration || ! size ) fail( 'sample without a duration or size' );
+					if ( position < 0 || position + size > bytes.length ) fail( 'sample outside its segment' );
+					const pts = dts + offset;
+					const timestamp = Math.round( pts * 1000000 / timescale );
+					const next = Math.round( ( dts + duration ) * 1000000 / timescale ) - Math.round( dts * 1000000 / timescale );
+					if ( ! Number.isSafeInteger( timestamp ) || next <= 0 ) fail( 'unsupported sample timestamp or duration' );
+					const sample = { timestamp, duration: next, key: ! ( sampleFlags & 0x10000 ), data: bytes.subarray( position, position + size ) };
+					if ( mediaTime > 0n ) sample.inEdit = BigInt( pts ) >= mediaTime;
+					samples.push( sample );
+					position += size;
+					dts += duration;
+
+				}
+
+			}
+			expected = dts;
+
+		}
+
+	}
+	if ( ! samples.length ) fail( 'empty video track' );
+	if ( ! samples[ 0 ].key ) fail( 'the first sample is not a sync sample' );
+	const presentationOrder = samples.map( ( _, i ) => i ).filter( ( i ) => samples[ i ].inEdit !== false ).sort( ( a, b ) => samples[ a ].timestamp - samples[ b ].timestamp );
 	if ( ! presentationOrder.length ) fail( 'edit contains no video frames' );
 	if ( presentationOrder.some( ( n, i ) => i && samples[ n ].timestamp === samples[ presentationOrder[ i - 1 ] ].timestamp ) ) fail( 'duplicate presentation timestamps' );
 	return { config, samples, presentationOrder };
@@ -751,6 +918,70 @@ export class AlphaFrameDecoder extends FrameDecoder {
 
 }
 
+/**
+ * H.264 cannot carry alpha, so transparent video is published as one opaque stream with the picture on top and its matte
+ * (grey, limited range) below: layout = { width, height, matteY }. Frames decode through the ordinary AVC path, then the matte
+ * becomes the alpha channel of the picture. The result is cached exactly like AlphaFrameDecoder's.
+ */
+export class StackedAlphaFrameDecoder extends AlphaFrameDecoder {
+
+	constructor( video, { layout, ...options } = {} ) {
+
+		super( video, options );
+		const { width, height, matteY } = layout || {};
+		if ( ! Number.isInteger( width ) || ! Number.isInteger( height ) || ! Number.isInteger( matteY ) || width <= 0 || height <= 0 || matteY < height ) throw new RangeError( 'stacked alpha layout needs integer width, height and matteY >= height' );
+		if ( video.config.codedWidth < width || video.config.codedHeight < matteY + height ) throw new RangeError( 'stacked alpha layout does not fit the video' );
+		this.layout = { width, height, matteY };
+		this.stacked = new FrameDecoder( video, options );
+		this.scratch = null;
+
+	}
+
+	async _getFrame( index ) {
+
+		if ( this.closed ) throw new Error( 'FrameDecoder is closed' );
+		if ( this.cache.has( index ) ) {
+
+			const bitmap = this.cache.get( index ); this.cache.delete( index ); this.cache.set( index, bitmap ); return bitmap;
+
+		}
+		const { width, height, matteY } = this.layout;
+		const stacked = await this.stacked.getFrame( index );
+		if ( this.closed ) throw new Error( 'FrameDecoder is closed' );
+		if ( stacked.width < width || stacked.height < matteY + height ) throw new Error( 'Decoded stacked frame is smaller than its layout' );
+		if ( ! this.scratch ) {
+
+			this.scratch = document.createElement( 'canvas' );
+			this.scratch.width = width; this.scratch.height = matteY + height;
+
+		}
+		const read = this.scratch.getContext( '2d', { willReadFrequently: true } );
+		if ( ! read || typeof read.getImageData !== 'function' || typeof read.putImageData !== 'function' ) throw new Error( 'A readable 2D canvas is required for alpha video' );
+		read.drawImage( stacked, 0, 0 );
+		const pixels = read.getImageData( 0, 0, width, height );
+		const matte = read.getImageData( 0, matteY, width, height ).data;
+		for ( let i = 3; i < pixels.data.length; i += 4 ) pixels.data[ i ] = matte[ i - 3 ];
+		const canvas = document.createElement( 'canvas' );
+		canvas.width = width; canvas.height = height;
+		const write = canvas.getContext( '2d', { willReadFrequently: true } );
+		write.putImageData( pixels, 0, 0 );
+		const output = await globalThis.createImageBitmap( canvas );
+		if ( this.closed ) { output.close(); throw new Error( 'FrameDecoder is closed' ); }
+		this._cache( index, output ); this.pixelCache.set( index, pixels );
+		return this.cache.get( index );
+
+	}
+
+	close() {
+
+		this.stacked.close();
+		this.scratch = null;
+		super.close();
+
+	}
+
+}
+
 /** Canvas-backed texture. Await selectFrame(time) before rendering an offline frame. */
 export class FrameSequenceTexture extends CanvasTexture {
 
@@ -783,17 +1014,36 @@ export class FrameSequenceTexture extends CanvasTexture {
 
 	}
 
+	/** Transparent video published as one opaque H.264 stream with the matte stacked under the picture (see StackedAlphaFrameDecoder). */
+	static async fromStackedAlpha( video, { layout, fps, frameCount, maxCacheFrames } = {} ) {
+
+		if ( frameCount !== undefined && frameCount !== video.presentationOrder.length ) throw new RangeError( `frameCount does not match the stream (${ video.presentationOrder.length } frames)` );
+		const texture = new FrameSequenceTexture( video, fps, { cacheSize: maxCacheFrames, alpha: true, layout } );
+		try {
+
+			await texture.setTime( 0 );
+			return texture;
+
+		} catch ( error ) {
+
+			texture.dispose();
+			throw error;
+
+		}
+
+	}
+
 	constructor( video, sourceFps, options = {} ) {
 
 		if ( ! Number.isFinite( sourceFps ) || sourceFps <= 0 ) throw new RangeError( 'sourceFps must be positive and finite' );
 		if ( typeof document === 'undefined' || typeof document.createElement !== 'function' ) throw new Error( 'A browser canvas is required for video textures' );
 		const canvas = document.createElement( 'canvas' );
-		canvas.width = video.config.codedWidth; canvas.height = video.config.codedHeight;
+		canvas.width = options.layout?.width ?? video.config.codedWidth; canvas.height = options.layout?.height ?? video.config.codedHeight;
 		const context = options.alpha ? canvas.getContext( '2d', { willReadFrequently: true } ) : canvas.getContext( '2d' );
 		if ( ! context ) throw new Error( 'A 2D canvas context is required for video textures' );
 		super( canvas );
 		this.sourceFps = sourceFps;
-		this.frameDecoder = options.alpha ? new AlphaFrameDecoder( video, options ) : new FrameDecoder( video, options );
+		this.frameDecoder = options.layout ? new StackedAlphaFrameDecoder( video, options ) : options.alpha ? new AlphaFrameDecoder( video, options ) : new FrameDecoder( video, options );
 		this.totalFrames = this.frameDecoder.frameCount;
 		this.context = context;
 		this.selectionQueue = Promise.resolve();

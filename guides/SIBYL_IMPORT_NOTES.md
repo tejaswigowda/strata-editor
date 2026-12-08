@@ -70,6 +70,55 @@ reconstruction and a reconstructed backdrop are not imported. Ground and
 lights are ordinary editable 3D objects; add your own scene objects around
 them, then render through the JSON-driven shot camera.
 
+### Sharing an actor as HLS (stacked alpha)
+
+Local-only media means another browser cannot open the scene until the package is
+reimported. To avoid that, publish the transparent actor as HLS and pin it in the
+scene; any browser then fetches, verifies and decodes it with no local import.
+
+H.264 has no alpha channel, so the release is one opaque stream with the picture
+on top and its matte (grey, limited range) underneath. Height is padded to the
+1080p rung so the ladder keeps the full-size rung exactly (a smaller source would
+be rescaled and blur the matte):
+
+```sh
+ffmpeg -c:v libvpx-vp9 -i actors/actor_01.webm -filter_complex \
+  "[0:v]format=yuva420p,split=2[c][a];[c]format=yuv420p[cc];\
+[a]alphaextract,scale=in_range=pc:out_range=tv,format=yuv420p[aa];\
+[cc][aa]vstack=inputs=2,pad=854:1080:0:0:color=black,setsar=1[v]" \
+  -map "[v]" -r 25 -c:v libx264 -preset slow -crf 12 -profile:v high -pix_fmt yuv420p \
+  -g 50 -keyint_min 50 -sc_threshold 0 -bf 0 \
+  -colorspace smpte170m -color_primaries smpte170m -color_trc smpte170m -color_range tv \
+  -movflags +faststart -an actor_stacked.mp4
+```
+
+Upload `actor_stacked.mp4` at <https://hls.webcli.app> keeping only the 1080 rung,
+and publish to the scene repository. The tool writes
+`<name>/{master.m3u8,files.sha256,1080p25/…}` and tags `<name>/v<N>`. (The `libvpx-vp9`
+decoder is needed; ffmpeg's native VP9 decoder drops the alpha plane.) Then pin the
+release on the asset, from the Shell or a script:
+
+```js
+$S('#shot_example1').sibylStream( 'actors/actor_01.webm', {
+  type: 'hls-stacked-alpha',
+  master: 'https://cdn.jsdelivr.net/gh/<owner>/<repo>@<name>/v1/<name>/master.m3u8',
+  manifest: '<sha256 of the release files.sha256>',   // the receipt's files_sha256
+  width: 854, height: 480, matteY: 480, stackedHeight: 1080, frames: 100,
+  mirrors: [ 'https://raw.githubusercontent.com/<owner>/<repo>/<name>/v1/<name>/' ]   // optional
+} );
+```
+
+`sibylStream( asset, null )` removes the pin. When an asset has a stream it is the
+shared source: `files.sha256` must hash to `manifest`, and every playlist, init and
+media segment is checked against it before decoding, so a republished or altered
+release is refused. A CDN that has not propagated a brand-new tag yet is retried,
+then each mirror is tried. Only if the stream cannot be loaded and the local
+original is present is the original used instead, with a console warning. The
+decoded pixels differ slightly from the VP9 original (a second lossy encode:
+roughly 6–13 levels mean error on the picture, under 1 level on alpha overall, with
+larger differences confined to semi-transparent edge pixels), so a render made
+from the stream is not bit-identical to one from the original.
+
 ### Checks
 
 ```sh
@@ -110,4 +159,4 @@ VP9 actor over the 3D scene, and no green-screen fallback; the browser reported
 no render errors. The source MP4 is kept outside the repository in accordance
 with its media policy.
 
-The repository's media policy prohibits tracking encoded video here. Per the user's storage choice, imported media is browser-local; scene data should retain only content hashes and references, so reopening on another browser or clone requires importing the package again.
+The repository's media policy prohibits tracking encoded video here. Per the user's storage choice, imported media is browser-local; scene data should retain only content hashes and references, so reopening on another browser or clone requires importing the package again, unless the actor is pinned to an HLS stream (see above).

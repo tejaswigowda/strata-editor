@@ -612,6 +612,7 @@ function SidebarScene( editor ) {
 				backgroundEquirectangularTexture.setValue( scene.background );
 				backgroundBlurriness.setValue( scene.backgroundBlurriness );
 				backgroundIntensity.setValue( scene.backgroundIntensity );
+				backgroundRotation.setValue( THREE.MathUtils.radToDeg( scene.backgroundRotation.y ) );
 				backgroundColorSpace.setValue( scene.background.colorSpace );
 				break;
 
