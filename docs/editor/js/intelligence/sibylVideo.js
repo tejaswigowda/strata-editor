@@ -928,10 +928,11 @@ export class StackedAlphaFrameDecoder extends AlphaFrameDecoder {
 	constructor( video, { layout, ...options } = {} ) {
 
 		super( video, options );
-		const { width, height, matteY } = layout || {};
-		if ( ! Number.isInteger( width ) || ! Number.isInteger( height ) || ! Number.isInteger( matteY ) || width <= 0 || height <= 0 || matteY < height ) throw new RangeError( 'stacked alpha layout needs integer width, height and matteY >= height' );
-		if ( video.config.codedWidth < width || video.config.codedHeight < matteY + height ) throw new RangeError( 'stacked alpha layout does not fit the video' );
-		this.layout = { width, height, matteY };
+		const { width, height, matteX = 0, matteY = 0 } = layout || {};
+		if ( ! [ width, height, matteX, matteY ].every( Number.isInteger ) || width <= 0 || height <= 0 || matteX < 0 || matteY < 0 ) throw new RangeError( 'stacked alpha layout needs integer width, height and non-negative matteX, matteY' );
+		if ( matteX < width && matteY < height ) throw new RangeError( 'stacked alpha layout: the matte must not overlap the picture (matteX >= width or matteY >= height)' );
+		if ( video.config.codedWidth < matteX + width || video.config.codedHeight < matteY + height ) throw new RangeError( 'stacked alpha layout does not fit the video' );
+		this.layout = { width, height, matteX, matteY };
 		this.stacked = new FrameDecoder( video, options );
 		this.scratch = null;
 
@@ -945,21 +946,21 @@ export class StackedAlphaFrameDecoder extends AlphaFrameDecoder {
 			const bitmap = this.cache.get( index ); this.cache.delete( index ); this.cache.set( index, bitmap ); return bitmap;
 
 		}
-		const { width, height, matteY } = this.layout;
+		const { width, height, matteX, matteY } = this.layout;
 		const stacked = await this.stacked.getFrame( index );
 		if ( this.closed ) throw new Error( 'FrameDecoder is closed' );
-		if ( stacked.width < width || stacked.height < matteY + height ) throw new Error( 'Decoded stacked frame is smaller than its layout' );
+		if ( stacked.width < matteX + width || stacked.height < matteY + height ) throw new Error( 'Decoded stacked frame is smaller than its layout' );
 		if ( ! this.scratch ) {
 
 			this.scratch = document.createElement( 'canvas' );
-			this.scratch.width = width; this.scratch.height = matteY + height;
+			this.scratch.width = matteX + width; this.scratch.height = matteY + height;
 
 		}
 		const read = this.scratch.getContext( '2d', { willReadFrequently: true } );
 		if ( ! read || typeof read.getImageData !== 'function' || typeof read.putImageData !== 'function' ) throw new Error( 'A readable 2D canvas is required for alpha video' );
 		read.drawImage( stacked, 0, 0 );
 		const pixels = read.getImageData( 0, 0, width, height );
-		const matte = read.getImageData( 0, matteY, width, height ).data;
+		const matte = read.getImageData( matteX, matteY, width, height ).data;
 		for ( let i = 3; i < pixels.data.length; i += 4 ) pixels.data[ i ] = matte[ i - 3 ];
 		const canvas = document.createElement( 'canvas' );
 		canvas.width = width; canvas.height = height;

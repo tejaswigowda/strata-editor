@@ -52,6 +52,18 @@ test( 'validates the package schema and frame counts with clear version errors',
 
 } );
 
+test( 'times the package by its export block, not the variable-rate source', () => {
+
+	const manifest = { schema: 'manteia.sibyl.layers/1', source: { width: 854, height: 480, fps: 30.0199, frame_count: 3 }, export: { fps: 30, frame_count: 2 }, actors: [ 'actor_01' ] };
+	const camera = { frames: [ frame( 0 ), frame( 1 ) ] };
+	const tracks = { actors: { actor_01: { frames: [ { f: 1, visible: true, bbox_px: [ 1, 2, 3, 4 ] } ] } } };
+	const info = validateSibylPackage( manifest, camera, tracks );
+	assert.deepEqual( [ info.fps, info.frameCount ], [ 30, 2 ] );
+	assert.throws( () => validateSibylPackage( { ...manifest, export: { fps: 30, frame_count: 3 } }, camera, tracks ), /expected 3/ );
+	assert.throws( () => validateSibylPackage( { ...manifest, export: { fps: 0, frame_count: 2 } }, camera, tracks ), /invalid export/ );
+
+} );
+
 test( 'builds continuous XYZ camera rotations and exact frame-arrival event times', () => {
 
 	const frames = [ frame( 0, { euler: [ 0, 0, 0 ] } ), frame( 1, { position: [ 1, 2, 3 ], euler: [ Math.PI * 179 / 180, 0, 0 ] } ), frame( 2, { position: [ 2, 3, 4 ], euler: [ Math.PI * 181 / 180, 0, 0 ] } ) ];

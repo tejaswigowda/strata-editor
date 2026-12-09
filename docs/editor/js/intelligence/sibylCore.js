@@ -67,9 +67,20 @@ export function validateSibylPackage( manifest, camera, tracks ) {
 		throw new Error( 'Sibyl package has invalid source fps or frame count.' );
 	}
 
+	// The exported media (plate, actors, camera, tracks) is timed by the `export` block when present: a variable-rate source such as
+	// 30.0199 fps is resampled to the exact exported rate, which is the rate the WebM/MP4 timestamps actually use.
+	const exported = manifest.export;
+	let fps = source.fps, frameCount = source.frame_count;
+	if ( exported !== undefined ) {
+		if ( ! Number.isFinite( exported?.fps ) || exported.fps <= 0 || ! Number.isInteger( exported?.frame_count ) || exported.frame_count <= 0 ) {
+			throw new Error( 'Sibyl package has invalid export fps or frame count.' );
+		}
+		fps = exported.fps; frameCount = exported.frame_count;
+	}
+
 	const frames = camera?.frames;
-	if ( ! Array.isArray( frames ) || frames.length !== source.frame_count ) {
-		throw new Error( `Sibyl camera has ${ frames?.length ?? 0 } frames; expected ${ source.frame_count }.` );
+	if ( ! Array.isArray( frames ) || frames.length !== frameCount ) {
+		throw new Error( `Sibyl camera has ${ frames?.length ?? 0 } frames; expected ${ frameCount }.` );
 	}
 
 	for ( let index = 0; index < frames.length; index ++ ) {
@@ -89,14 +100,14 @@ export function validateSibylPackage( manifest, camera, tracks ) {
 	for ( const id of declaredActors ) {
 
 		const actorFrames = actors[ id ]?.frames;
-		if ( ! Array.isArray( actorFrames ) || actorFrames.length > source.frame_count ) {
+		if ( ! Array.isArray( actorFrames ) || actorFrames.length > frameCount ) {
 			throw new Error( `Sibyl actor "${ id }" has an invalid frame list.` );
 		}
 
 		const seen = new Set();
 		for ( const actorFrame of actorFrames ) {
 
-			if ( ! Number.isInteger( actorFrame.f ) || actorFrame.f < 0 || actorFrame.f >= source.frame_count || seen.has( actorFrame.f ) ) {
+			if ( ! Number.isInteger( actorFrame.f ) || actorFrame.f < 0 || actorFrame.f >= frameCount || seen.has( actorFrame.f ) ) {
 				throw new Error( `Sibyl actor "${ id }" has an invalid or duplicate frame index.` );
 			}
 			seen.add( actorFrame.f );
@@ -109,7 +120,7 @@ export function validateSibylPackage( manifest, camera, tracks ) {
 
 	}
 
-	return { schema: manifest.schema, width: source.width, height: source.height, fps: source.fps, frameCount: source.frame_count, actors: declaredActors };
+	return { schema: manifest.schema, width: source.width, height: source.height, fps, frameCount, actors: declaredActors };
 
 }
 
@@ -341,7 +352,9 @@ export function validateSibylStream( stream ) {
 	try { master = new URL( stream.master ); } catch ( e ) { throw new Error( 'Sibyl stream master must be an absolute URL.' ); }
 	if ( master.protocol !== 'https:' || ! /\/master\.m3u8$/.test( master.pathname ) ) throw new Error( 'Sibyl stream master must be an https .../master.m3u8 URL.' );
 	if ( ! HEX.test( stream.manifest ) ) throw new Error( 'Sibyl stream manifest must be the SHA-256 of the release\'s files.sha256.' );
-	for ( const key of [ 'width', 'height', 'matteY', 'stackedHeight', 'frames' ] ) if ( ! Number.isInteger( stream[ key ] ) || stream[ key ] <= 0 ) throw new Error( `Sibyl stream ${ key } must be a positive integer.` );
+	for ( const key of [ 'width', 'height', 'stackedHeight', 'frames' ] ) if ( ! Number.isInteger( stream[ key ] ) || stream[ key ] <= 0 ) throw new Error( `Sibyl stream ${ key } must be a positive integer.` );
+	for ( const key of [ 'matteX', 'matteY' ] ) if ( stream[ key ] !== undefined && ( ! Number.isInteger( stream[ key ] ) || stream[ key ] < 0 ) ) throw new Error( `Sibyl stream ${ key } must be a non-negative integer.` );
+	if ( stream.stackedWidth !== undefined && ( ! Number.isInteger( stream.stackedWidth ) || stream.stackedWidth <= 0 ) ) throw new Error( 'Sibyl stream stackedWidth must be a positive integer.' );
 	for ( const mirror of stream.mirrors ?? [] ) {
 
 		let url;
@@ -349,7 +362,9 @@ export function validateSibylStream( stream ) {
 		if ( url.protocol !== 'https:' || ! url.pathname.endsWith( '/' ) ) throw new Error( 'Sibyl stream mirrors must be https folder URLs ending in "/".' );
 
 	}
-	if ( stream.matteY < stream.height || stream.stackedHeight < stream.matteY + stream.height ) throw new Error( 'Sibyl stream layout does not fit: picture at 0, matte at matteY, both height tall.' );
+	const matteX = stream.matteX ?? 0, matteY = stream.matteY ?? 0, stackedWidth = stream.stackedWidth ?? stream.width;
+	if ( matteX < stream.width && matteY < stream.height ) throw new Error( 'Sibyl stream layout does not fit: the matte must sit beside (matteX >= width) or below (matteY >= height) the picture.' );
+	if ( stackedWidth < matteX + stream.width || stream.stackedHeight < matteY + stream.height ) throw new Error( 'Sibyl stream layout does not fit: the picture and matte must both lie inside stackedWidth x stackedHeight.' );
 	return stream;
 
 }

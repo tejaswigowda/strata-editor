@@ -6,7 +6,7 @@ import { validateSibylStream } from './sibylCore.js';
 // files.sha256; every playlist, init segment and media segment is then checked against that manifest before it is decoded.
 //
 //   stream = { type: 'hls-stacked-alpha', master: 'https://…/<name>/master.m3u8', manifest: '<sha256 of files.sha256>',
-//              width, height, matteY, stackedHeight, frames, mirrors?: ['https://…/<name>/'] }
+//              width, height, matteX?, matteY?, stackedWidth?, stackedHeight, frames, mirrors?: ['https://…/<name>/'] }
 // A mirror is another host of the same folder; the hash checks make it as trustworthy as the primary.
 
 export { validateSibylStream };
@@ -121,12 +121,13 @@ export async function loadSibylStream( stream, { fetchImpl = globalThis.fetch, r
 		return bytes;
 
 	};
-	const variant = chooseVariant( text( await checked( stream.master ) ), stream.master, stream.width, stream.stackedHeight );
+	const variant = chooseVariant( text( await checked( stream.master ) ), stream.master, stream.stackedWidth ?? stream.width, stream.stackedHeight );
 	const playlist = parseMediaPlaylist( text( await checked( variant.uri ) ), variant.uri );
 	const [ init, ...segments ] = await Promise.all( [ playlist.map, ...playlist.segments ].map( checked ) );
 	const video = demuxFragmentedMp4( init, segments );
-	if ( video.config.codedWidth !== stream.width || video.config.codedHeight !== stream.stackedHeight ) throw new Error( `The stream is ${ video.config.codedWidth }x${ video.config.codedHeight }, the scene expects ${ stream.width }x${ stream.stackedHeight }.` );
+	const stackedWidth = stream.stackedWidth ?? stream.width;
+	if ( video.config.codedWidth !== stackedWidth || video.config.codedHeight !== stream.stackedHeight ) throw new Error( `The stream is ${ video.config.codedWidth }x${ video.config.codedHeight }, the scene expects ${ stackedWidth }x${ stream.stackedHeight }.` );
 	if ( video.presentationOrder.length !== stream.frames ) throw new Error( `The stream has ${ video.presentationOrder.length } frames, the scene expects ${ stream.frames }.` );
-	return { video, layout: { width: stream.width, height: stream.height, matteY: stream.matteY } };
+	return { video, layout: { width: stream.width, height: stream.height, matteX: stream.matteX ?? 0, matteY: stream.matteY ?? 0 } };
 
 }

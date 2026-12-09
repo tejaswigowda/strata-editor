@@ -42,13 +42,13 @@ test( 'rejects fragments that do not belong to the video track or point outside 
 
 } );
 
-function installStackedDecoder() {
+function installStackedDecoder( { side = false } = {} ) {
 
 	const decoders = [], pixelsOf = new WeakMap();
 	globalThis.EncodedVideoChunk = class { constructor( init ) { Object.assign( this, init ); } };
 	// Stacked frame: top 2 rows are the picture [color, 80, 90, 255], bottom 2 rows the grey matte.
 	globalThis.createImageBitmap = async source => source.stackedColor !== undefined
-		? { width: 2, height: 4, color: source.stackedColor, matte: source.stackedMatte, closed: false, close() { this.closed = true; } }
+		? { width: side ? 4 : 2, height: side ? 2 : 4, color: source.stackedColor, matte: source.stackedMatte, closed: false, close() { this.closed = true; } }
 		: { width: source.width, height: source.height, pixels: pixelsOf.get( source ).slice(), closed: false, close() { this.closed = true; } };
 	globalThis.document = { createElement: () => {
 
@@ -57,7 +57,7 @@ function installStackedDecoder() {
 			drawImage( image ) {
 
 				canvas.store = new Uint8ClampedArray( canvas.width * canvas.height * 4 );
-				for ( let y = 0; y < canvas.height; y ++ ) for ( let x = 0; x < canvas.width; x ++ ) canvas.store.set( y < 2 ? [ image.color, 80, 90, 255 ] : [ image.matte, image.matte, image.matte, 255 ], ( y * canvas.width + x ) * 4 );
+				for ( let y = 0; y < canvas.height; y ++ ) for ( let x = 0; x < canvas.width; x ++ ) canvas.store.set( ( side ? x < 2 : y < 2 ) ? [ image.color, 80, 90, 255 ] : [ image.matte, image.matte, image.matte, 255 ], ( y * canvas.width + x ) * 4 );
 
 			},
 			getImageData( x, y, w, h ) {
@@ -105,12 +105,25 @@ test( 'stacked alpha texture turns the lower matte into the alpha channel of the
 
 } );
 
+test( 'a matte placed beside the picture is read from its own column range', async () => {
+
+	installStackedDecoder( { side: true } );
+	const { init, segments } = fragmentedVideo( { width: 4, height: 2 } );
+	const video = demuxFragmentedMp4( init, segments );
+	const texture = await FrameSequenceTexture.fromStackedAlpha( video, { layout: { width: 2, height: 2, matteX: 2 }, fps: 10, frameCount: 4 } );
+	assert.deepEqual( Array.from( texture.frameDecoder.pixelCache.get( 0 ).data.slice( 0, 8 ) ), [ 10, 80, 90, 200, 10, 80, 90, 200 ] );
+	assert.deepEqual( [ texture.image.width, texture.image.height ], [ 2, 2 ] );
+	texture.dispose();
+	assert.throws( () => new StackedAlphaFrameDecoder( video, { layout: { width: 2, height: 2, matteX: 3 } } ), /does not fit/ );
+
+} );
+
 test( 'stacked layout must fit inside the decoded video', () => {
 
 	const { init, segments } = fragmentedVideo();
 	const video = demuxFragmentedMp4( init, segments );
 	assert.throws( () => new StackedAlphaFrameDecoder( video, { layout: { width: 2, height: 3, matteY: 3 } } ), /does not fit/ );
-	assert.throws( () => new StackedAlphaFrameDecoder( video, { layout: { width: 2, height: 3, matteY: 2 } } ), /matteY >= height/ );
+	assert.throws( () => new StackedAlphaFrameDecoder( video, { layout: { width: 2, height: 3, matteY: 2 } } ), /overlap/ );
 
 } );
 
@@ -119,6 +132,9 @@ const stream = ( overrides = {} ) => ( { type: 'hls-stacked-alpha', master: 'htt
 test( 'stream descriptions are validated', () => {
 
 	assert.doesNotThrow( () => validateSibylStream( stream( { mirrors: [ 'https://raw.test/r/t/v1/n/' ] } ) ) );
+	assert.doesNotThrow( () => validateSibylStream( stream( { matteX: 2, matteY: 0, stackedWidth: 4, stackedHeight: 2 } ) ) );
+	assert.throws( () => validateSibylStream( stream( { matteX: 1, matteY: 0, stackedWidth: 4, stackedHeight: 2 } ) ), /beside/ );
+	assert.throws( () => validateSibylStream( stream( { matteX: 3, matteY: 0, stackedWidth: 4, stackedHeight: 2 } ) ), /inside/ );
 	assert.throws( () => validateSibylStream( stream( { type: 'hls' } ) ), /type/ );
 	assert.throws( () => validateSibylStream( stream( { master: 'http://cdn.test/master.m3u8' } ) ), /https/ );
 	assert.throws( () => validateSibylStream( stream( { manifest: 'abc' } ) ), /SHA-256/ );
@@ -178,7 +194,7 @@ test( 'loads a pinned release, checking every file against files.sha256', async 
 	const { files, pin } = release();
 	const { fetchImpl, seen } = server( files );
 	const { video, layout } = await loadSibylStream( stream( { manifest: pin } ), { fetchImpl, retryDelayMs: 0 } );
-	assert.deepEqual( layout, { width: 2, height: 2, matteY: 2 } );
+	assert.deepEqual( layout, { width: 2, height: 2, matteX: 0, matteY: 2 } );
 	assert.equal( video.presentationOrder.length, 4 );
 	assert.deepEqual( seen.map( url => url.slice( 'https://cdn.test/gh/r@t/v1/n/'.length ) ).sort(), Object.keys( files ).sort() );
 
