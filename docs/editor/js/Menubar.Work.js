@@ -20,19 +20,32 @@ const STYLE = `
 #work-pop button { width: 100%; padding: 4px; cursor: pointer; }
 #work-pop .work-pop-status { margin-top: 6px; color: #777; word-break: break-word; }
 #work-pop .work-pop-status.error { color: #b00020; }
-#work-prompt { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); width: 340px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 14px 16px 12px; background: #1f2128; color: #eceef3; font: 13px/1.45 'Roboto', Helvetica, Arial, sans-serif; border: 1px solid #3a3d48; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); z-index: 99999; }
-#work-prompt .work-title { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
-#work-prompt .work-source { color: #a3a8b8; margin-bottom: 10px; word-break: break-word; }
+/* Recovery prompt: a small floating circle in the viewport's bottom corner that opens into a card; it never covers the scene until asked. */
+#work-prompt { position: fixed; left: 14px; bottom: 60px; z-index: 99999; font: 13px/1.45 'Roboto', Helvetica, Arial, sans-serif; color: #eceef3; }
+body.sidebar-left #work-prompt { left: auto; right: 14px; }
+body.sidebar-bottom #work-prompt { bottom: calc( var( --sidebar-height, 420px ) + 60px ); }
+#work-prompt .work-flair { position: relative; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid #5a4a8a; background: #2a2540; color: #d9ccff; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.45); transition: transform .15s, background .15s; }
+#work-prompt .work-flair:hover, #work-prompt.open .work-flair { background: #3a3160; transform: scale( 1.06 ); }
+#work-prompt .work-flair svg { width: 20px; height: 20px; }
+#work-prompt .work-flair::after { content: ''; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #8b5cf6; box-shadow: 0 0 0 2px #2a2540; animation: work-flair-pulse 2.4s ease-out infinite; }
+#work-prompt.open .work-flair::after { animation: none; }
+@keyframes work-flair-pulse { 0% { box-shadow: 0 0 0 2px #2a2540, 0 0 0 2px rgba(139,92,246,.7); } 70%, 100% { box-shadow: 0 0 0 2px #2a2540, 0 0 0 9px rgba(139,92,246,0); } }
+@media ( prefers-reduced-motion: reduce ) { #work-prompt .work-flair::after { animation: none; } }
+#work-prompt .work-card { display: none; position: absolute; bottom: 50px; left: 0; width: 300px; max-width: calc( 100vw - 28px ); box-sizing: border-box; padding: 12px 14px 10px; background: #1f2128; border: 1px solid #3a3d48; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+body.sidebar-left #work-prompt .work-card { left: auto; right: 0; }
+#work-prompt.open .work-card { display: block; }
+#work-prompt .work-title { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+#work-prompt .work-source { color: #a3a8b8; margin-bottom: 8px; word-break: break-word; }
 #work-prompt .work-changes-label { color: #a3a8b8; font-size: 12px; margin-bottom: 4px; }
-#work-prompt ul { margin: 0 0 12px; padding: 0; list-style: none; }
+#work-prompt ul { margin: 0 0 10px; padding: 0; list-style: none; max-height: 110px; overflow: auto; }
 #work-prompt li { padding: 1px 0 1px 14px; position: relative; }
 #work-prompt li::before { content: ''; position: absolute; left: 3px; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: #8b5cf6; }
 #work-prompt .work-actions { display: flex; gap: 8px; }
-#work-prompt .work-actions button { flex: 1; padding: 7px 10px; font: inherit; font-weight: 500; border-radius: 6px; border: 1px solid #4a4e5c; background: #2c2f3a; color: #eceef3; cursor: pointer; }
+#work-prompt .work-actions button { flex: 1; padding: 6px 10px; font: inherit; font-weight: 500; border-radius: 6px; border: 1px solid #4a4e5c; background: #2c2f3a; color: #eceef3; cursor: pointer; }
 #work-prompt .work-actions button:hover { background: #363a47; }
 #work-prompt .work-actions .work-primary { background: #8b5cf6; border-color: #8b5cf6; color: #fff; }
 #work-prompt .work-actions .work-primary:hover { background: #7c4ae8; }
-#work-prompt .work-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: #a3a8b8; }
+#work-prompt .work-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: #a3a8b8; }
 #work-prompt .work-footer button { background: none; border: none; padding: 2px 0; font: inherit; color: #ff8a8a; cursor: pointer; text-decoration: underline; }
 #work-prompt .work-footer button.armed { color: #fff; background: #c0392b; padding: 2px 8px; border-radius: 4px; text-decoration: none; }
 #work-prompt button:disabled { opacity: .5; cursor: default; }
@@ -206,12 +219,39 @@ function showRecoverPrompt( guard, { entry, file, changes, more, entries } ) {
 	el.setAttribute( 'aria-label', recoverPrompt( { savedAt: entry.savedAt, file, changes, more } ) );
 	promptEl = el;
 
+	const flair = document.createElement( 'button' );
+	flair.type = 'button';
+	flair.className = 'work-flair';
+	flair.title = 'Unsaved copy found — click to review';
+	flair.setAttribute( 'aria-expanded', 'false' );
+	flair.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>';
+	el.appendChild( flair );
+
+	const card = document.createElement( 'div' );
+	card.className = 'work-card';
+	el.appendChild( card );
+
+	function setOpen( open ) {
+
+		el.classList.toggle( 'open', open );
+		flair.setAttribute( 'aria-expanded', String( open ) );
+
+	}
+
+	flair.addEventListener( 'click', () => setOpen( ! el.classList.contains( 'open' ) ) );
+
+	function onOutside( event ) {
+
+		if ( el.classList.contains( 'open' ) && ! el.contains( event.target ) ) setOpen( false );
+
+	}
+
 	function text( className, content ) {
 
 		const d = document.createElement( 'div' );
 		d.className = className;
 		d.textContent = content;
-		el.appendChild( d );
+		card.appendChild( d );
 
 	}
 
@@ -231,13 +271,14 @@ function showRecoverPrompt( guard, { entry, file, changes, more, entries } ) {
 
 		}
 
-		el.appendChild( list );
+		card.appendChild( list );
 
 	}
 
 	function close() {
 
 		document.removeEventListener( 'keydown', onKey );
+		document.removeEventListener( 'pointerdown', onOutside, true );
 		if ( promptEl === el ) promptEl = null;
 		el.remove();
 
@@ -246,7 +287,7 @@ function showRecoverPrompt( guard, { entry, file, changes, more, entries } ) {
 	function onKey( event ) {
 
 		const t = event.target;
-		if ( event.key === 'Escape' && ! ( t && /^(INPUT|TEXTAREA|SELECT)$/.test( t.tagName ) ) ) close();
+		if ( event.key === 'Escape' && el.classList.contains( 'open' ) && ! ( t && /^(INPUT|TEXTAREA|SELECT)$/.test( t.tagName ) ) ) setOpen( false );
 
 	}
 
@@ -254,7 +295,7 @@ function showRecoverPrompt( guard, { entry, file, changes, more, entries } ) {
 
 		return async function () {
 
-			el.querySelectorAll( 'button' ).forEach( b => { b.disabled = true; } );
+			card.querySelectorAll( 'button' ).forEach( b => { b.disabled = true; } );
 			close();
 
 			try {
@@ -273,7 +314,7 @@ function showRecoverPrompt( guard, { entry, file, changes, more, entries } ) {
 
 	const actions = document.createElement( 'div' );
 	actions.className = 'work-actions';
-	el.appendChild( actions );
+	card.appendChild( actions );
 
 	function button( parent, label, className, handler, title ) {
 
@@ -288,12 +329,12 @@ function showRecoverPrompt( guard, { entry, file, changes, more, entries } ) {
 	}
 
 	button( actions, 'Restore', 'work-primary', run( e => guard.recover( e ) ), 'Put the autosaved changes back on screen' );
-	button( actions, 'Not now', '', close, 'Keep the saved copy and ask again next time' );
+	button( actions, 'Not now', '', close, 'Hide this until the next time the page loads; the saved copy is kept' );
 
 	// Deleting is the only destructive choice, so it is small, apart, and asks twice.
 	const footer = document.createElement( 'div' );
 	footer.className = 'work-footer';
-	el.appendChild( footer );
+	card.appendChild( footer );
 
 	function confirmFirst( label, armedLabel, action ) {
 
@@ -318,6 +359,7 @@ function showRecoverPrompt( guard, { entry, file, changes, more, entries } ) {
 	if ( more > 0 ) confirmFirst( `Delete all ${ more + 1 } copies`, 'Click again to delete', () => guard.discardAll( entries ) );
 
 	document.addEventListener( 'keydown', onKey );
+	document.addEventListener( 'pointerdown', onOutside, true );
 	document.body.appendChild( el );
 
 }

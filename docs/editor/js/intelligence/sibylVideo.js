@@ -918,6 +918,8 @@ export class AlphaFrameDecoder extends FrameDecoder {
 
 }
 
+const MATTE_NOISE_FLOOR = 5;
+
 /**
  * H.264 cannot carry alpha, so transparent video is published as one opaque stream with the picture on top and its matte
  * (grey, limited range) below: layout = { width, height, matteY }. Frames decode through the ordinary AVC path, then the matte
@@ -961,7 +963,8 @@ export class StackedAlphaFrameDecoder extends AlphaFrameDecoder {
 		read.drawImage( stacked, 0, 0 );
 		const pixels = read.getImageData( 0, 0, width, height );
 		const matte = read.getImageData( matteX, matteY, width, height ).data;
-		for ( let i = 3; i < pixels.data.length; i += 4 ) pixels.data[ i ] = matte[ i - 3 ];
+		// Lossy H.264 leaves the matte's black a step or two above zero, which shows the whole picture as a faint ghost on a dark background.
+		for ( let i = 3; i < pixels.data.length; i += 4 ) pixels.data[ i ] = matte[ i - 3 ] < MATTE_NOISE_FLOOR ? 0 : matte[ i - 3 ];
 		const canvas = document.createElement( 'canvas' );
 		canvas.width = width; canvas.height = height;
 		const write = canvas.getContext( '2d', { willReadFrequently: true } );

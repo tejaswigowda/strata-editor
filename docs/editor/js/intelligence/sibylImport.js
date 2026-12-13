@@ -248,7 +248,9 @@ async function streamTexture( stream, info ) {
 	const texture = await FrameSequenceTexture.fromStackedAlpha( video, { layout, fps: info.fps, frameCount: info.frameCount, maxCacheFrames: 12 } );
 	try {
 
-		if ( texture.width !== info.width || texture.height !== info.height || texture.totalFrames !== info.frameCount ) throw new Error( 'Sibyl stream dimensions/frame count do not match manifest.source.' );
+		// A stream may be a downscaled copy of the source (lighter to decode); it must keep the source's aspect ratio and frame count.
+		const width = texture.width ?? texture.image?.width, height = texture.height ?? texture.image?.height;
+		if ( Math.abs( width / height - info.width / info.height ) > 0.002 || texture.totalFrames !== info.frameCount ) throw new Error( 'Sibyl stream aspect ratio/frame count do not match manifest.source.' );
 		texture.colorSpace = THREE.SRGBColorSpace;
 		return texture;
 

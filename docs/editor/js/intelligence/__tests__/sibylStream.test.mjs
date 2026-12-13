@@ -105,6 +105,19 @@ test( 'stacked alpha texture turns the lower matte into the alpha channel of the
 
 } );
 
+test( 'compression noise just above black in the matte is not kept as alpha', async () => {
+
+	installStackedDecoder();
+	const { init } = fragmentedVideo();
+	const noisy = fragmentSegment( [ { data: [ 10, 2 ], duration: 100, cto: 0, key: true }, { data: [ 11, 5 ], duration: 100, cto: 0, key: false } ] );
+	const texture = await FrameSequenceTexture.fromStackedAlpha( demuxFragmentedMp4( init, [ noisy ] ), { layout: { width: 2, height: 2, matteY: 2 }, fps: 10, frameCount: 2 } );
+	assert.equal( texture.frameDecoder.pixelCache.get( 0 ).data[ 3 ], 0 );
+	await texture.setTime( 0.1 );
+	assert.equal( texture.frameDecoder.pixelCache.get( 1 ).data[ 3 ], 5 );
+	texture.dispose();
+
+} );
+
 test( 'a matte placed beside the picture is read from its own column range', async () => {
 
 	installStackedDecoder( { side: true } );
