@@ -653,6 +653,19 @@ export class FrameDecoder {
 		while ( start > 0 && ! samples[ start ].key ) start --;
 		let end = target + 1;
 		while ( end < samples.length && ! samples[ end ].key ) end ++;
+		// Playback asks for consecutive frames, so keep the frames just after the target and drop the rest of the interval
+		// unconverted; decoding stops at the last one kept. (Keeping the interval's tail instead evicted every frame ahead.)
+		const keep = new Set();
+		let decodeEnd = target + 1;
+		for ( let i = index; i < Math.min( this.frameCount, index + this.cacheSize ); i ++ ) {
+
+			const n = this.video.presentationOrder[ i ];
+			if ( n < start || n >= end ) continue;
+			keep.add( i );
+			decodeEnd = Math.max( decodeEnd, n + 1 );
+
+		}
+		end = decodeEnd;
 		const indices = new Map( this.video.presentationOrder.map( ( n, i ) => [ samples[ n ].timestamp, i ] ) );
 		const pending = [];
 		let decoderError = null;
@@ -662,7 +675,7 @@ export class FrameDecoder {
 			output: ( frame ) => {
 
 				const frameIndex = indices.get( frame.timestamp );
-				if ( frameIndex === undefined || this.closed ) { frame.close(); return; }
+				if ( frameIndex === undefined || this.closed || ! keep.has( frameIndex ) ) { frame.close(); return; }
 				let conversion;
 				try { conversion = globalThis.createImageBitmap( frame ); } catch ( error ) { conversion = Promise.reject( error ); }
 				frame.close();
@@ -1051,6 +1064,7 @@ export class FrameSequenceTexture extends CanvasTexture {
 		this.totalFrames = this.frameDecoder.frameCount;
 		this.context = context;
 		this.selectionQueue = Promise.resolve();
+		this.requests = 0;
 		this.disposed = false;
 
 	}
@@ -1088,9 +1102,12 @@ export class FrameSequenceTexture extends CanvasTexture {
 
 		let index;
 		try { index = this._indexAt( time ); } catch ( error ) { return Promise.reject( error ); }
+		const request = ++ this.requests;
 		const task = this.selectionQueue.then( async () => {
 
 			if ( this.disposed ) throw new Error( 'FrameSequenceTexture is disposed' );
+			// Playback can ask faster than frames decode; a request that a newer one has already replaced is not worth decoding.
+			if ( request !== this.requests && ! this.frameDecoder.cache.has( index ) ) return index;
 			const bitmap = await this.frameDecoder.getFrame( index );
 			if ( this.disposed ) throw new Error( 'FrameSequenceTexture is disposed' );
 			if ( this.frameDecoder instanceof AlphaFrameDecoder ) {
