@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { demuxFragmentedMp4, FrameSequenceTexture, StackedAlphaFrameDecoder } from '../sibylVideo.js';
 import { validateSibylStream, parseFilesManifest, chooseVariant, parseMediaPlaylist, loadSibylStream } from '../sibylStream.js';
+import { resolveSibylStream } from '../sibylCore.js';
+import { sibylReleaseName, sibylStreamSize, sibylReleaseFiles, sibylStreamPin } from '../sibylPublish.js';
+import { codecFromAvcC } from '../../export/fmp4.js';
 import { fragmentedInit, fragmentSegment, fragmentedVideo } from './fmp4Fixture.mjs';
 
 const sha = bytes => createHash( 'sha256' ).update( bytes ).digest( 'hex' );
@@ -155,6 +158,64 @@ test( 'stream descriptions are validated', () => {
 	assert.throws( () => validateSibylStream( stream( { stackedHeight: 3 } ) ), /layout/ );
 	assert.throws( () => validateSibylStream( stream( { frames: 0 } ) ), /frames/ );
 	assert.throws( () => validateSibylStream( stream( { mirrors: [ 'https://raw.test/folder' ] } ) ), /mirrors/ );
+
+} );
+
+test( 'a release name resolves to renders/<name>/ of the default repository', () => {
+
+	const { master, ...rest } = stream();
+	const resolved = resolveSibylStream( { ...rest, release: 'actor' }, 'me/scenes' );
+	assert.equal( resolved.master, 'https://cdn.jsdelivr.net/gh/me/scenes@actor/v1/renders/actor/master.m3u8' );
+	assert.deepEqual( resolved.mirrors, [ 'https://raw.githubusercontent.com/me/scenes/actor/v1/renders/actor/' ] );
+	assert.doesNotThrow( () => validateSibylStream( resolved ) );
+	assert.equal( resolveSibylStream( { ...rest, release: 'actor', tag: 'actor/v3', repo: 'o/r' } ).master, 'https://cdn.jsdelivr.net/gh/o/r@actor/v3/renders/actor/master.m3u8' );
+	assert.equal( resolveSibylStream( stream() ).master, master );
+	assert.throws( () => resolveSibylStream( { ...rest, release: 'actor' } ), /repository/ );
+	assert.throws( () => resolveSibylStream( { ...rest, release: 'actor', tag: 'other/v1' }, 'o/r' ), /tag/ );
+	assert.throws( () => resolveSibylStream( { ...stream(), release: 'actor' }, 'o/r' ), /either/ );
+
+} );
+
+test( 'a plain hls stream (the plate) carries no matte and loads without a layout', async () => {
+
+	const plain = ( overrides = {} ) => ( { type: 'hls', master: 'https://cdn.test/gh/r@t/v1/n/master.m3u8', manifest: 'a'.repeat( 64 ), width: 2, height: 4, frames: 4, ...overrides } );
+	assert.doesNotThrow( () => validateSibylStream( plain() ) );
+	assert.throws( () => validateSibylStream( plain( { matteY: 4 } ) ), /no matte/ );
+	assert.throws( () => validateSibylStream( plain( { frames: 0 } ) ), /frames/ );
+	const { files, pin } = release();
+	const { video, layout } = await loadSibylStream( plain( { manifest: pin } ), { fetchImpl: server( files ).fetchImpl, retryDelayMs: 0 } );
+	assert.equal( layout, null );
+	assert.equal( video.presentationOrder.length, 4 );
+	await assert.rejects( loadSibylStream( plain( { manifest: pin, height: 2 } ), { fetchImpl: server( files ).fetchImpl, retryDelayMs: 0 } ), /no 2x2 variant/ );
+
+} );
+
+test( 'release names, stream sizes and the published folder follow the hls.webcli.app layout under renders/', async () => {
+
+	assert.equal( sibylReleaseName( 'IMG_0202', 'plate.mp4' ), 'img-0202-plate' );
+	assert.equal( sibylReleaseName( 'IMG_0202', 'actors/actor_01.webm' ), 'img-0202-actor-01' );
+	assert.deepEqual( sibylStreamSize( 1920, 1080 ), { width: 1920, height: 1080 }, 'the source resolution is kept' );
+	assert.deepEqual( sibylStreamSize( 1080, 1920 ), { width: 1080, height: 1920 } );
+	assert.deepEqual( sibylStreamSize( 1920, 1080, 1280 ), { width: 1280, height: 720 }, 'only scaled down when a cap is given' );
+	const { width, height } = sibylStreamSize( 1921, 1081 );
+	assert.ok( width % 2 === 0 && height % 2 === 0 && Math.abs( width / height - 1921 / 1081 ) < 0.002 );
+
+	const { init, segments } = fragmentedVideo();
+	const packaged = { init, segments: segments.map( ( data, i ) => ( { name: `seg0000${ i + 1 }.m4s`, data } ) ), playlist: '#EXTM3U\n', codec: codecFromAvcC( Uint8Array.of( 1, 100, 0, 32 ) ), bandwidth: 900, averageBandwidth: 800 };
+	const out = await sibylReleaseFiles( 'img-0202-plate', { packaged, width: 2, height: 4, fps: 10 } );
+	assert.deepEqual( out.files.map( file => file.path ).sort(), [
+		'renders/img-0202-plate/4p10/index.m3u8', 'renders/img-0202-plate/4p10/init.mp4', 'renders/img-0202-plate/4p10/seg00001.m4s', 'renders/img-0202-plate/4p10/seg00002.m4s',
+		'renders/img-0202-plate/files.sha256', 'renders/img-0202-plate/master.m3u8' ] );
+	const manifest = out.files.find( file => file.path.endsWith( 'files.sha256' ) );
+	assert.equal( out.manifest, sha( manifest.bytes ) );
+	assert.match( new TextDecoder().decode( out.files.find( file => file.path.endsWith( 'master.m3u8' ) ).bytes ), /RESOLUTION=2x4.*\n4p10\/index\.m3u8/ );
+	assert.match( new TextDecoder().decode( manifest.bytes ), new RegExp( `^${ sha( init ) }  4p10/init\\.mp4$`, 'm' ) );
+
+	const pin = sibylStreamPin( { actor: true, release: 'img-0202-actor-01', tag: 'img-0202-actor-01/v1', repo: 'me/scenes', manifest: out.manifest, width: 1280, height: 720, frames: 795 } );
+	assert.deepEqual( [ pin.type, pin.matteY, pin.stackedHeight ], [ 'hls-stacked-alpha', 720, 1440 ] );
+	assert.equal( pin.master, 'https://cdn.jsdelivr.net/gh/me/scenes@img-0202-actor-01/v1/renders/img-0202-actor-01/master.m3u8' );
+	const plate = sibylStreamPin( { actor: false, release: 'img-0202-plate', tag: 'img-0202-plate/v3', repo: 'me/scenes', manifest: out.manifest, width: 1280, height: 720, frames: 795 } );
+	assert.deepEqual( [ plate.type, plate.stackedHeight, plate.master.includes( '@img-0202-plate/v3/' ) ], [ 'hls', undefined, true ] );
 
 } );
 

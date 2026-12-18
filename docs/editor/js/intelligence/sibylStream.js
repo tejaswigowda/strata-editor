@@ -7,6 +7,7 @@ import { validateSibylStream } from './sibylCore.js';
 //
 //   stream = { type: 'hls-stacked-alpha', master: 'https://…/<name>/master.m3u8', manifest: '<sha256 of files.sha256>',
 //              width, height, matteX?, matteY?, stackedWidth?, stackedHeight, frames, mirrors?: ['https://…/<name>/'] }
+// An opaque asset (the plate) is { type: 'hls', master, manifest, width, height, frames, mirrors? }: the picture itself, no matte.
 // A mirror is another host of the same folder; the hash checks make it as trustworthy as the primary.
 
 export { validateSibylStream };
@@ -74,7 +75,7 @@ export function parseMediaPlaylist( source, base ) {
 }
 
 /**
- * Download, verify and demux a stacked-alpha release. Resolves { video, layout } for FrameSequenceTexture.fromStackedAlpha.
+ * Download, verify and demux a release. Resolves { video, layout } (layout is null for a plain 'hls' stream, else for FrameSequenceTexture.fromStackedAlpha).
  * Fails, rather than falling back, on any hash mismatch, missing file or size that disagrees with the scene.
  */
 export async function loadSibylStream( stream, { fetchImpl = globalThis.fetch, retryDelayMs = 600 } = {} ) {
@@ -121,13 +122,15 @@ export async function loadSibylStream( stream, { fetchImpl = globalThis.fetch, r
 		return bytes;
 
 	};
-	const variant = chooseVariant( text( await checked( stream.master ) ), stream.master, stream.stackedWidth ?? stream.width, stream.stackedHeight );
+	const plain = stream.type === 'hls';
+	const stackedWidth = plain ? stream.width : stream.stackedWidth ?? stream.width, stackedHeight = plain ? stream.height : stream.stackedHeight;
+	const variant = chooseVariant( text( await checked( stream.master ) ), stream.master, stackedWidth, stackedHeight );
 	const playlist = parseMediaPlaylist( text( await checked( variant.uri ) ), variant.uri );
 	const [ init, ...segments ] = await Promise.all( [ playlist.map, ...playlist.segments ].map( checked ) );
 	const video = demuxFragmentedMp4( init, segments );
-	const stackedWidth = stream.stackedWidth ?? stream.width;
-	if ( video.config.codedWidth !== stackedWidth || video.config.codedHeight !== stream.stackedHeight ) throw new Error( `The stream is ${ video.config.codedWidth }x${ video.config.codedHeight }, the scene expects ${ stackedWidth }x${ stream.stackedHeight }.` );
+	if ( video.config.codedWidth !== stackedWidth || video.config.codedHeight !== stackedHeight ) throw new Error( `The stream is ${ video.config.codedWidth }x${ video.config.codedHeight }, the scene expects ${ stackedWidth }x${ stackedHeight }.` );
 	if ( video.presentationOrder.length !== stream.frames ) throw new Error( `The stream has ${ video.presentationOrder.length } frames, the scene expects ${ stream.frames }.` );
+	if ( plain ) return { video, layout: null };
 	return { video, layout: { width: stream.width, height: stream.height, matteX: stream.matteX ?? 0, matteY: stream.matteY ?? 0 } };
 
 }

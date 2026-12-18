@@ -145,7 +145,7 @@ test( 'import is one undo step; exact intrinsics/cards, twins, and local-only re
 
 	sibyl.installSibylShellTwins();
 	const editor = editorStub();
-	const root = await sibyl.importSibyl( editor, zipSync( packageFiles() ), { name: 'take', scale: 2, upAlign: false } );
+	const root = await sibyl.importSibyl( editor, zipSync( packageFiles() ), { name: 'take', scale: 2, upAlign: false, plate: true, ground: true } );
 	const camera = root.getObjectByName( 'sibyl_take_cam' );
 	const actor = root.getObjectByName( 'sibyl_take_actor_01' );
 	const plate = root.getObjectByName( 'sibyl_take_plate' );
@@ -210,6 +210,21 @@ test( 'import is one undo step; exact intrinsics/cards, twins, and local-only re
 	await assert.rejects( sibyl.prepareSibylFrame( editor.scene, 0.32 ), /test decode failure/ );
 	globalThis.sibylTestDecodeFailure = false;
 	sibyl.disposeSibylScene( reloaded );
+	sibyl.disposeSibylScene( editor.scene );
+
+} );
+
+test( 'by default only the actor layers are imported: no plate (wall), no ground (floor), and no plate media stored', async () => {
+
+	const editor = editorStub();
+	const files = packageFiles();
+	delete files[ 'shot/plate.mp4' ];
+	const root = await sibyl.importSibyl( editor, zipSync( files ), { name: 'cast' } );
+	assert.deepEqual( root.getObjectByName( 'sibyl_cast_cam' ).children.map( card => card.name ), [ 'sibyl_cast_actor_01' ] );
+	assert.equal( root.getObjectByName( 'sibyl_cast_plate' ), undefined );
+	assert.equal( root.getObjectByName( 'sibyl_cast_ground' ), undefined );
+	assert.deepEqual( Object.keys( root.userData.sibyl.assets ), [ 'actors/actor_01.webm' ] );
+	await assert.rejects( sibyl.importSibyl( editor, zipSync( files ), { name: 'again', plate: true } ), /missing plate\.mp4/ );
 	sibyl.disposeSibylScene( editor.scene );
 
 } );

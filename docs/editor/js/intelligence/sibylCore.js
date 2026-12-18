@@ -342,17 +342,39 @@ export function sibylCardFrustum( fovDegrees, aspect, distance, { cx, cy, fx, fy
 
 }
 
-// A Sibyl actor published as an HLS stacked-alpha release; loaded by sibylStream.js.
+// hls.webcli.app publishes a release under renders/<name>/ of the scene's Git repository and tags it <name>/v<N>.
+// { release: '<name>', tag?: 'v1' | '<name>/v1', repo?: 'owner/name' } stands for the jsDelivr master URL of that folder (repo defaults to
+// the Git tab's repository) with raw.githubusercontent.com as the mirror, so the scene pins explicit, portable URLs.
+export const SIBYL_RENDERS_DIR = 'renders';
+
+export function resolveSibylStream( stream, defaultRepo = '' ) {
+
+	if ( ! stream || stream.release === undefined ) return stream;
+	const { release, tag = 'v1', repo = defaultRepo, ...rest } = stream;
+	if ( typeof release !== 'string' || ! /^[A-Za-z0-9._-]+$/.test( release ) ) throw new Error( 'Sibyl stream release must be the release name (letters, digits, ".", "_" and "-").' );
+	if ( stream.master !== undefined ) throw new Error( 'Sibyl stream takes either release or master, not both.' );
+	if ( ! /^[\w.-]+\/[\w.-]+$/.test( repo ) ) throw new Error( 'Sibyl stream release needs a repository: set one in the Git tab or pass repo: "owner/name".' );
+	const ref = /^v[1-9]\d*$/.test( tag ) ? `${ release }/${ tag }` : tag;
+	if ( ! new RegExp( `^${ release.replace( /[.]/g, '\\.' ) }/v[1-9]\\d*$` ).test( ref ) ) throw new Error( `Sibyl stream tag must be vN or ${ release }/vN.` );
+	const folder = `${ SIBYL_RENDERS_DIR }/${ release }/`;
+	return { ...rest, master: `https://cdn.jsdelivr.net/gh/${ repo }@${ ref }/${ folder }master.m3u8`, mirrors: rest.mirrors ?? [ `https://raw.githubusercontent.com/${ repo }/${ ref }/${ folder }` ] };
+
+}
+
+// A Sibyl asset published as an HLS release, loaded by sibylStream.js: a transparent actor as 'hls-stacked-alpha' (picture with its matte stacked
+// under it), the opaque plate as plain 'hls' (width, height and frames only).
+export const SIBYL_STREAM_TYPES = [ 'hls-stacked-alpha', 'hls' ];
 const HEX = /^[0-9a-f]{64}$/;
 
 export function validateSibylStream( stream ) {
 
-	if ( ! stream || stream.type !== 'hls-stacked-alpha' ) throw new Error( 'Sibyl stream type must be "hls-stacked-alpha".' );
+	if ( ! stream || ! SIBYL_STREAM_TYPES.includes( stream.type ) ) throw new Error( 'Sibyl stream type must be "hls-stacked-alpha" or "hls".' );
 	let master;
 	try { master = new URL( stream.master ); } catch ( e ) { throw new Error( 'Sibyl stream master must be an absolute URL.' ); }
 	if ( master.protocol !== 'https:' || ! /\/master\.m3u8$/.test( master.pathname ) ) throw new Error( 'Sibyl stream master must be an https .../master.m3u8 URL.' );
 	if ( ! HEX.test( stream.manifest ) ) throw new Error( 'Sibyl stream manifest must be the SHA-256 of the release\'s files.sha256.' );
-	for ( const key of [ 'width', 'height', 'stackedHeight', 'frames' ] ) if ( ! Number.isInteger( stream[ key ] ) || stream[ key ] <= 0 ) throw new Error( `Sibyl stream ${ key } must be a positive integer.` );
+	const plain = stream.type === 'hls';
+	for ( const key of plain ? [ 'width', 'height', 'frames' ] : [ 'width', 'height', 'stackedHeight', 'frames' ] ) if ( ! Number.isInteger( stream[ key ] ) || stream[ key ] <= 0 ) throw new Error( `Sibyl stream ${ key } must be a positive integer.` );
 	for ( const key of [ 'matteX', 'matteY' ] ) if ( stream[ key ] !== undefined && ( ! Number.isInteger( stream[ key ] ) || stream[ key ] < 0 ) ) throw new Error( `Sibyl stream ${ key } must be a non-negative integer.` );
 	if ( stream.stackedWidth !== undefined && ( ! Number.isInteger( stream.stackedWidth ) || stream.stackedWidth <= 0 ) ) throw new Error( 'Sibyl stream stackedWidth must be a positive integer.' );
 	for ( const mirror of stream.mirrors ?? [] ) {
@@ -360,6 +382,12 @@ export function validateSibylStream( stream ) {
 		let url;
 		try { url = new URL( mirror ); } catch ( e ) { throw new Error( 'Sibyl stream mirrors must be absolute URLs.' ); }
 		if ( url.protocol !== 'https:' || ! url.pathname.endsWith( '/' ) ) throw new Error( 'Sibyl stream mirrors must be https folder URLs ending in "/".' );
+
+	}
+	if ( plain ) {
+
+		for ( const key of [ 'matteX', 'matteY', 'stackedWidth', 'stackedHeight' ] ) if ( stream[ key ] !== undefined ) throw new Error( `Sibyl stream type "hls" has no ${ key }; it carries no matte.` );
+		return stream;
 
 	}
 	const matteX = stream.matteX ?? 0, matteY = stream.matteY ?? 0, stackedWidth = stream.stackedWidth ?? stream.width;

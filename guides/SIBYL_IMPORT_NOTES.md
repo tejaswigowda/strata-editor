@@ -11,10 +11,13 @@ For the supplied reference package, use the newer `~/Downloads/example1(1).zip`:
 
 ## Importing (T1/T3/T5)
 
-Drop the zip or its extracted folder onto the editor, or use the Shell:
+Drop the zip or its extracted folder onto the editor, or use the Shell. Only the actor
+and object layers are imported: there is no plate (the video wall) and no ground plane
+(the floor), and `plate.mp4` is not needed or stored. Pass `plate: true` and/or
+`ground: true` to add them back, for aligning a take against its own footage:
 
 ```js
-await importSibyl('/path/to/package.zip', { name: 'take', scale: 'auto', upAlign: true })
+await importSibyl('/path/to/package.zip', { name: 'take', scale: 'auto', upAlign: true })   // + plate: true, ground: true if wanted
 $S('#sibyl_take_cam').sibylFov('per-frame') // or 'constant'
 $S('#sibyl_take_actor_01').sibylDepth([[0, 1.6], [2, 2.0]]) // or a positive number
 $S('#shot_take').sibylWorld({up:'auto', floor:'feet', actorHeight:1.75})
@@ -30,8 +33,8 @@ Automatic actor-height fitting fails explicitly if there are no usable
 fully-visible actor frames; use a numeric import scale in that case.
 
 One undoable import adds `#shot_<name>`, its locked `sibyl_<name>_cam`, full-frame
-camera-parented plate and transparent actor cards, a hidden origin helper, a ground
-plane and basic lights. It creates dense camera events from `sibylCore`, retains
+camera-parented transparent actor cards, a hidden origin helper and basic lights (with
+`plate: true` also the full-frame plate, with `ground: true` also a ground plane). It creates dense camera events from `sibylCore`, retains
 roll/intrinsics, selects the shot in Render Camera Sequence, and sets source FPS
 and output dimensions. `simplifyCameras()` excludes locked Sibyl cameras.
 The synchronous timeline hook floors time to the source frame for projection,
@@ -60,8 +63,8 @@ repopulates the same content hashes; use a new/empty scene or a different name
 if that shot name already exists. Keep the original package: IndexedDB is not
 a durable media backup.
 
-The importer requires `plate.mp4`, each transparent `actors/<id>.webm` and
-positive `solve.scene_depth`. The plate uses `FrameSequenceTexture.fromMP4`;
+The importer requires each transparent `actors/<id>.webm` and
+positive `solve.scene_depth` (and `plate.mp4` only with `plate: true`). The plate uses `FrameSequenceTexture.fromMP4`;
 actors require `FrameSequenceTexture.fromWebMAlpha` (dual VP8/VP9 color/alpha
 decoders with explicit compositing). Missing decoder support or unsupported
 alpha structures are import failures, never opaque video or chroma-key
@@ -70,16 +73,54 @@ reconstruction and a reconstructed backdrop are not imported. Ground and
 lights are ordinary editable 3D objects; add your own scene objects around
 them, then render through the JSON-driven shot camera.
 
-### Sharing an actor as HLS (stacked alpha)
+### Sharing the media as HLS (automatic on import)
 
 Local-only media means another browser cannot open the scene until the package is
-reimported. To avoid that, publish the transparent actor as HLS and pin it in the
-scene; any browser then fetches, verifies and decodes it with no local import.
+reimported. To avoid that, importing a package also publishes its video as HLS into
+the repository set in the Git tab, **under `renders/`**, and pins each asset to its
+release; any browser then fetches, verifies and decodes it with no local import.
 
-H.264 has no alpha channel, so the release is one opaque stream with the picture
-on top and its matte (grey, limited range) underneath. Height is padded to the
-1080p rung so the ladder keeps the full-size rung exactly (a smaller source would
-be rescaled and blur the matte):
+When a repository **and a token** are set in the Git tab, `importSibyl` (drop, Open or
+Shell) returns as soon as the shot is in the scene and publishes in the background, in
+Chrome (it must decode the VP9 alpha WebM and encode H.264 with WebCodecs), behind a
+progress banner. Without a repository or token the media simply stays local and the
+import log says why. Pass `{ publish: false }` to `importSibyl` to skip it, or publish
+later from the Shell:
+
+```js
+await publishSibyl( 'IMG_0202' )   // the shot's name with or without "shot_", or the group itself
+```
+
+One release per asset, named from the shot (`IMG_0202` -> `img-0202-actor-01`,
+`img-0202-object-03`, ...), the layout hls.webcli.app writes:
+
+```
+renders/<release>/master.m3u8
+renders/<release>/files.sha256
+renders/<release>/<height>p<fps>/{init.mp4,index.m3u8,seg00001.m4s,…}     tag: <release>/v<N>
+```
+
+* **Actors and objects:** H.264 has no alpha, so each one is one opaque stream with the picture on
+  top and its matte (grey) underneath (`type: 'hls-stacked-alpha'`, `matteY` = picture
+  height, `stackedHeight` = twice that). Only these layers are imported and published by
+  default; a plate, when imported with `plate: true`, is one plain opaque stream (`type: 'hls'`).
+* **Resolution:** always the highest there is: the source's own size, never scaled down
+  (1920x1080 pictures are 1920x2160 stacked streams, about 50 MB per 26 s actor at 30 fps).
+  The frame rate must be a whole number.
+* Publishing again never moves a tag: the next release of the same name is `v2`, and
+  the folder is replaced in that commit only.
+* The pins are written as one undoable edit when the upload is done. They store the
+  explicit jsDelivr master URL and a `raw.githubusercontent.com` mirror, plus the SHA-256
+  of `files.sha256`. A decoded stream differs slightly from the VP9 original (a second
+  lossy encode; measured on `IMG_0202`, 0.8-1.5 levels mean RGB error on opaque pixels
+  and under 0.05 level mean alpha error against the original, frame for frame).
+
+To publish by hand instead (for example media encoded elsewhere), upload the stacked
+`actor_stacked.mp4` at <https://hls.webcli.app> into the scene repository's `renders/`
+directory, keeping only the full-size rung: it writes `renders/<name>/{master.m3u8,files.sha256,<rung>/…}`
+and tags `<name>/v<N>`. The stacked file is made like this (the `libvpx-vp9` decoder is
+needed; ffmpeg's native VP9 decoder drops the alpha plane), padded to the 1080p rung so
+the ladder keeps the full-size rung exactly:
 
 ```sh
 ffmpeg -c:v libvpx-vp9 -i actors/actor_01.webm -filter_complex \
@@ -92,21 +133,23 @@ ffmpeg -c:v libvpx-vp9 -i actors/actor_01.webm -filter_complex \
   -movflags +faststart -an actor_stacked.mp4
 ```
 
-Upload `actor_stacked.mp4` at <https://hls.webcli.app> keeping only the 1080 rung,
-and publish to the scene repository. The tool writes
-`<name>/{master.m3u8,files.sha256,1080p25/…}` and tags `<name>/v<N>`. (The `libvpx-vp9`
-decoder is needed; ffmpeg's native VP9 decoder drops the alpha plane.) Then pin the
-release on the asset, from the Shell or a script:
+Then pin the release on the asset, from the Shell or a script:
 
 ```js
 $S('#shot_example1').sibylStream( 'actors/actor_01.webm', {
   type: 'hls-stacked-alpha',
-  master: 'https://cdn.jsdelivr.net/gh/<owner>/<repo>@<name>/v1/<name>/master.m3u8',
+  release: '<name>', tag: 'v1',                        // renders/<name>/ of the Git tab's repository; repo: 'owner/name' overrides it
   manifest: '<sha256 of the release files.sha256>',   // the receipt's files_sha256
-  width: 854, height: 480, matteY: 480, stackedHeight: 1080, frames: 100,
-  mirrors: [ 'https://raw.githubusercontent.com/<owner>/<repo>/<name>/v1/<name>/' ]   // optional
+  width: 854, height: 480, matteY: 480, stackedHeight: 1080, frames: 100
 } );
 ```
+
+`release` resolves when pinned to
+`https://cdn.jsdelivr.net/gh/<owner>/<repo>@<name>/v1/renders/<name>/master.m3u8`, with
+`raw.githubusercontent.com` as the default mirror; the scene stores those explicit URLs.
+Passing `master` (and optional `mirrors`) instead pins any other location. The plate is
+pinned the same way with `type: 'hls'` and no matte fields:
+`$S('#shot_example1').sibylStream( 'plate.mp4', { type: 'hls', release: '<name>', manifest: '…', width: 854, height: 480, frames: 100 } )`.
 
 `sibylStream( asset, null )` removes the pin. When an asset has a stream it is the
 shared source: `files.sha256` must hash to `manifest`, and every playlist, init and
@@ -114,10 +157,10 @@ media segment is checked against it before decoding, so a republished or altered
 release is refused. A CDN that has not propagated a brand-new tag yet is retried,
 then each mirror is tried. Only if the stream cannot be loaded and the local
 original is present is the original used instead, with a console warning. The
-decoded pixels differ slightly from the VP9 original (a second lossy encode:
-roughly 6–13 levels mean error on the picture, under 1 level on alpha overall, with
-larger differences confined to semi-transparent edge pixels), so a render made
-from the stream is not bit-identical to one from the original.
+decoded pixels differ slightly from the VP9 original (a second lossy encode, with
+larger differences confined to semi-transparent edge pixels; the ffmpeg route above
+measured roughly 6–13 levels mean error on the picture and under 1 level on alpha), so
+a render made from the stream is not bit-identical to one from the original.
 
 ### Checks
 

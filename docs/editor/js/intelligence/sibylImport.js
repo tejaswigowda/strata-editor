@@ -1,6 +1,6 @@
 import * as THREE from '../../../build/three.module.js';
 import { unzipSync, strFromU8 } from '../../../examples/jsm/libs/fflate.module.js';
-import { validateSibylPackage, validateSibylStream, buildSibylCameraFrames, buildSibylCameraEvents, applySibylProjection, estimateSibylUp, estimateSibylFloor, estimateSibylScale, sibylCardFrustum } from './sibylCore.js';
+import { validateSibylPackage, validateSibylStream, resolveSibylStream, buildSibylCameraFrames, buildSibylCameraEvents, applySibylProjection, estimateSibylUp, estimateSibylFloor, estimateSibylScale, sibylCardFrustum } from './sibylCore.js';
 import { AddObjectCommand } from '../commands/AddObjectCommand.js';
 import { SetValueCommand } from '../commands/SetValueCommand.js';
 import { SetTimelineCommand } from '../commands/SetTimelineCommand.js';
@@ -9,6 +9,19 @@ import { ChainableSet } from './opPrimitive.js';
 
 const runtimes = new WeakMap();
 const clone = value => JSON.parse( JSON.stringify( value ) );
+
+// The Git tab's repository ("owner/name"), where hls.webcli.app releases are published under renders/.
+function defaultSceneRepo() {
+
+	try {
+
+		const url = String( JSON.parse( globalThis.localStorage?.getItem( 'git-settings' ) )?.repoUrl ?? '' ).trim().replace( /\.git$/, '' );
+		const match = /github\.com[/:]([^/]+)\/([^/]+)/.exec( url ) ?? /^([\w.-]+)\/([\w.-]+)$/.exec( url );
+		return match ? `${ match[ 1 ] }/${ match[ 2 ] }` : '';
+
+	} catch ( e ) { return ''; }
+
+}
 
 function localMediaDB() {
 
@@ -95,7 +108,7 @@ export async function readSibylFiles( input ) {
 
 }
 
-export function parseSibylFiles( files ) {
+export function parseSibylFiles( files, { plate = true } = {} ) {
 
 	const manifests = Object.keys( files ).filter( path => /(^|\/)manifest\.json$/.test( path ) && ! path.startsWith( '__MACOSX/' ) );
 	if ( manifests.length !== 1 ) throw new Error( 'Sibyl import requires exactly one manifest.json.' );
@@ -109,7 +122,7 @@ export function parseSibylFiles( files ) {
 	const json = path => JSON.parse( strFromU8( required( path ) ) );
 	const manifest = json( 'manifest.json' ), camera = json( 'camera.json' ), tracks = json( 'tracks.json' );
 	const info = validateSibylPackage( manifest, camera, tracks );
-	const assets = { 'plate.mp4': required( 'plate.mp4' ) };
+	const assets = plate ? { 'plate.mp4': required( 'plate.mp4' ) } : {};
 	for ( const id of info.actors ) assets[ `actors/${ id }.webm` ] = required( `actors/${ id }.webm` );
 	return { manifest, camera, tracks, info, assets };
 
@@ -233,9 +246,15 @@ async function videoTexture( bytes, info, actor ) {
 
 }
 
-function cardMaterial( texture, actor ) {
+// A card's userData.sibyl can carry two optional adjustments, stored as data so they survive the material being rebuilt on restore:
+// `grade` (any THREE.Color input) multiplies the footage, a flat relight toward a new set's key light; `alphaCut` (0..1) drops the
+// matte's faintest edge pixels, which carry the original background's colour as a light fringe.
+function cardMaterial( texture, actor, { grade, alphaCut } = {} ) {
 
-	return new THREE.MeshBasicMaterial( { map: texture, transparent: actor, depthWrite: ! actor, toneMapped: false, side: THREE.DoubleSide } );
+	const material = new THREE.MeshBasicMaterial( { map: texture, transparent: actor, depthWrite: ! actor, toneMapped: false, side: THREE.DoubleSide } );
+	if ( grade !== undefined ) material.color.set( grade );
+	if ( alphaCut > 0 ) material.alphaTest = alphaCut;
+	return material;
 
 }
 
@@ -245,13 +264,16 @@ async function streamTexture( stream, info ) {
 
 	const [ { loadSibylStream }, { FrameSequenceTexture } ] = await Promise.all( [ import( './sibylStream.js' ), import( './sibylVideo.js' ) ] );
 	const { video, layout } = await loadSibylStream( stream );
-	const texture = await FrameSequenceTexture.fromStackedAlpha( video, { layout, fps: info.fps, frameCount: info.frameCount, maxCacheFrames: 12 } );
+	const texture = layout
+		? await FrameSequenceTexture.fromStackedAlpha( video, { layout, fps: info.fps, frameCount: info.frameCount, maxCacheFrames: 12 } )
+		: new FrameSequenceTexture( video, info.fps, { cacheSize: 12 } );
 	try {
 
 		// A stream may be a downscaled copy of the source (lighter to decode); it must keep the source's aspect ratio and frame count.
 		const width = texture.width ?? texture.image?.width, height = texture.height ?? texture.image?.height;
 		if ( Math.abs( width / height - info.width / info.height ) > 0.002 || texture.totalFrames !== info.frameCount ) throw new Error( 'Sibyl stream aspect ratio/frame count do not match manifest.source.' );
 		texture.colorSpace = THREE.SRGBColorSpace;
+		if ( ! layout ) await texture.setTime( 0 );
 		return texture;
 
 	} catch ( error ) { texture.dispose(); throw error; }
@@ -264,7 +286,6 @@ async function mediaTexture( ref, info, actor ) {
 
 		try { return await streamTexture( ref.stream, info ); } catch ( streamError ) {
 
-			if ( ! actor ) throw streamError;
 			let bytes;
 			try { bytes = await loadSibylMedia( ref ); } catch ( e ) { throw streamError; }
 			console.warn( `Sibyl: HLS stream for "${ ref.name }" failed (${ streamError.message }); using the local original instead.` );
@@ -341,7 +362,7 @@ export async function restoreSibylShot( root ) {
 			if ( ! meta?.asset ) continue;
 			const texture = await mediaTexture( data.assets[ meta.asset ], data.info, !! meta.actor );
 			textures.push( texture );
-			child.material = cardMaterial( texture, !! meta.actor );
+			child.material = cardMaterial( texture, !! meta.actor, meta );
 			if ( meta.actor ) casters.set( child, createShadowCaster( child, texture ) );
 			cards.push( child );
 
@@ -488,9 +509,54 @@ export function refreshSibylObject( object ) {
 
 }
 
-export async function importSibyl( editor, input, { name = 'import', scale = 'auto', upAlign = true } = {} ) {
+/**
+ * Publishes a shot's media as HLS in the Git tab's repository under renders/ and pins it (sibylPublish.js). `shot` is the group, or its name with or without "shot_".
+ * Reports through the editor's import log and a progress banner; resolves { published, skipped? }.
+ */
+export async function publishSibyl( editor, shot ) {
 
-	const { assets, ...data } = parseSibylFiles( await readSibylFiles( input ) );
+	const root = typeof shot === 'string' ? editor.scene.getObjectByName( shot.startsWith( 'shot_' ) ? shot : `shot_${ shot }` ) : shot;
+	if ( ! root?.userData?.sibyl?.manifest ) throw new Error( 'publishSibyl needs a Sibyl shot group, or the name of one.' );
+	const log = message => editor.importLog ? editor.importLog( message ) : console.log( message );
+	if ( typeof document === 'undefined' || typeof localStorage === 'undefined' ) return { published: [], skipped: 'publishing runs in the browser' };
+	const { publishSibylShot } = await import( './sibylPublish.js' );
+	let banner = null;
+	try {
+
+		const result = await publishSibylShot( editor, root, {
+			log,
+			onProgress: ( fraction, label ) => {
+
+				if ( typeof document === 'undefined' ) return;
+				banner ??= import( '../mesh/GeometryOptimizer.js' ).then( module => module.createProgressBanner( 'Publishing Sibyl media\u2026' ) );
+				banner.then( bar => bar.update( fraction, 1, `Publishing Sibyl media \u2014 ${ label }` ) );
+
+			}
+		} );
+		if ( result.skipped ) log( `Sibyl: the media stays local to this browser (${ result.skipped }).` );
+		return result;
+
+	} finally { if ( banner ) ( await banner ).remove(); }
+
+}
+
+// The transparent actors are VP9 WebM; some browsers (the editor embedded in VS Code, for one) cannot decode VP9 at all. Say so before anything is stored, not as a
+// decoder error on the first frame. Skipped where WebCodecs is absent (the checks then run in the texture, as before).
+async function assertActorDecoder( info ) {
+
+	if ( ! info.actors.length || typeof globalThis.VideoDecoder?.isConfigSupported !== 'function' ) return;
+	let supported = false;
+	try { supported = ( await VideoDecoder.isConfigSupported( { codec: 'vp09.00.10.08', codedWidth: info.width, codedHeight: info.height } ) ).supported; } catch ( e ) { /* unsupported */ }
+	if ( ! supported ) throw new Error( 'This browser cannot decode VP9, which the transparent actors in a Sibyl package use (the browser built into VS Code cannot). Open Strata in Google Chrome and import the package there; nothing was imported.' );
+
+}
+
+// Only the actor and object layers are imported by default. `plate: true` adds the full-frame video backdrop (the wall) and `ground: true` the floor
+// plane, for aligning a take against its own footage.
+export async function importSibyl( editor, input, { name = 'import', scale = 'auto', upAlign = true, publish = true, plate = false, ground = false } = {} ) {
+
+	const { assets, ...data } = parseSibylFiles( await readSibylFiles( input ), { plate } );
+	await assertActorDecoder( data.info );
 	name = String( name ).replace( /[^a-zA-Z0-9_]/g, '_' );
 	if ( ! name ) throw new Error( 'Sibyl shot name is empty.' );
 	if ( editor.scene.getObjectByName( `shot_${ name }` ) || editor.scene.getObjectByName( `sibyl_${ name }_cam` ) ) throw new Error( `Sibyl shot "${ name }" already exists.` );
@@ -516,11 +582,15 @@ export async function importSibyl( editor, input, { name = 'import', scale = 'au
 	origin.name = `sibyl_${ name }_origin`;
 	origin.visible = false;
 	root.add( origin );
-	const ground = new THREE.Mesh( new THREE.PlaneGeometry( 1, 1 ), new THREE.MeshStandardMaterial( { color: 0x777777, roughness: 1, side: THREE.DoubleSide } ) );
-	ground.name = `sibyl_${ name }_ground`;
-	ground.userData.sibyl = { role: 'ground' };
-	ground.receiveShadow = true;
-	root.add( ground );
+	if ( ground ) {
+
+		const floor = new THREE.Mesh( new THREE.PlaneGeometry( 1, 1 ), new THREE.MeshStandardMaterial( { color: 0x777777, roughness: 1, side: THREE.DoubleSide } ) );
+		floor.name = `sibyl_${ name }_ground`;
+		floor.userData.sibyl = { role: 'ground' };
+		floor.receiveShadow = true;
+		root.add( floor );
+
+	}
 	const ambient = new THREE.HemisphereLight( 0xffffff, 0x444444, 1.5 );
 	ambient.name = `sibyl_${ name }_ambient`;
 	root.add( ambient );
@@ -528,7 +598,7 @@ export async function importSibyl( editor, input, { name = 'import', scale = 'au
 	key.name = `sibyl_${ name }_key`;
 	key.position.set( 3, 5, 2 );
 	root.add( key );
-	for ( const [ index, actor ] of [ null, ...data.info.actors ].entries() ) {
+	for ( const [ index, actor ] of ( plate ? [ null, ...data.info.actors ] : data.info.actors ).entries() ) {
 
 		const card = new THREE.Mesh( new THREE.PlaneGeometry( 1, 1 ), new THREE.MeshBasicMaterial() );
 		card.name = actor ? `sibyl_${ name }_${ actor }` : `sibyl_${ name }_plate`;
@@ -559,6 +629,8 @@ export async function importSibyl( editor, input, { name = 'import', scale = 'au
 	] );
 	command.name = `Import Sibyl: ${ name }`;
 	editor.execute( command );
+	// The video goes to HLS in the background, so the shot is usable at once; it is pinned when the upload is done.
+	if ( publish ) publishSibyl( editor, root ).catch( error => { console.error( error ); const message = `Sibyl: publishing the media as HLS failed: ${ error.message }`; if ( editor.importLog ) editor.importLog( message ); } );
 	return root;
 
 }
@@ -586,7 +658,7 @@ export function installSibylShellTwins() {
 			return { object: node, change: data => {
 
 				if ( stream === null ) delete data.sibyl.assets[ asset ].stream;
-				else data.sibyl.assets[ asset ].stream = validateSibylStream( clone( stream ) );
+				else data.sibyl.assets[ asset ].stream = validateSibylStream( resolveSibylStream( clone( stream ), defaultSceneRepo() ) );
 
 			} };
 

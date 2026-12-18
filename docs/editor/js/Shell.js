@@ -24,7 +24,7 @@ import { extractCode, buildMessages, buildQAMessages, sceneContextString, addres
 import { AIEngine, getModelList } from './AIEngine.js';
 import { objectToJS, sceneToJS } from './scene/codegen.js';
 import { simplifyAllCameras } from './intelligence/cameraMoveEdit.js';
-import { importSibyl, installSibylShellTwins } from './intelligence/sibylImport.js';
+import { importSibyl, publishSibyl, installSibylShellTwins } from './intelligence/sibylImport.js';
 import { sceneEqual } from './scene/sceneEqual.js';
 import { stampExport } from './export/glbStamp.js';
 import { exportWarnings } from './export/records.js';
@@ -573,7 +573,7 @@ function Shell( editor ) {
 		{ w: 'isValidSelector', k: 'fn' }, { w: 'listSelectors', k: 'fn' },
 		{ w: 'subtitles', k: 'fn' }, { w: 'setSubtitles', k: 'fn' }, { w: 'importSrt', k: 'fn' }, { w: 'exportSrt', k: 'fn' },
 		{ w: 'holdTimelineAt', k: 'fn' },
-		{ w: 'importSibyl', k: 'fn' },
+		{ w: 'importSibyl', k: 'fn' }, { w: 'publishSibyl', k: 'fn' },
 		{ w: 'sibylFov', k: 'fn' }, { w: 'sibylDepth', k: 'fn' }, { w: 'sibylWorld', k: 'fn' }, { w: 'sibylPlate', k: 'fn' },
 
 		// ── Ops ──
@@ -1690,6 +1690,7 @@ function Shell( editor ) {
 			const scope = {
 				editor,
 				importSibyl: ( urlOrFiles, options ) => importSibyl( editor, urlOrFiles, options ),
+				publishSibyl: shot => publishSibyl( editor, shot ),
 				THREE:   window.THREE,
 				get scene()    { return editor.scene; },
 				get camera()   { return editor.camera; },

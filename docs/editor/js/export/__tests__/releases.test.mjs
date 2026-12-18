@@ -420,5 +420,22 @@ await test( 'files outside the slug, and an empty set, are refused before anythi
 
 } );
 
+await test( 'a release can live in a folder of its own (renders/<slug>/) in the scene repository: only that folder is replaced, the tag keeps the slug', async () => {
+
+	const gh = fakeGithub( { repos: { 'o/scenes': { files: { 'scene.json': 'S', 'renders/other/master.m3u8': 'OTHER' } } } } );
+	const plan = await planRelease( gh.api, { repo: 'o/scenes', slug: 'img-0202-plate', sceneRepo: 'o/scenes', allowSceneRepo: true, folder: 'renders/img-0202-plate' } );
+	assert.deepStrictEqual( [ plan.tag, plan.base ], [ 'img-0202-plate/v1', 'https://cdn.jsdelivr.net/gh/o/scenes@img-0202-plate/v1/renders/img-0202-plate/' ] );
+	const r = await commitRelease( gh.api, plan, { files: set( 'renders/img-0202-plate', [ 'master.m3u8', '720p30/init.mp4' ], 'v1' ) } );
+	const files = gh.files( 'o/scenes', 'refs/tags/img-0202-plate/v1' );
+	assert.ok( 'renders/img-0202-plate/720p30/init.mp4' in files && files[ 'scene.json' ].toString() === 'S' && files[ 'renders/other/master.m3u8' ].toString() === 'OTHER' );
+	assert.strictEqual( gh.refs( 'o/scenes' )[ 'refs/tags/img-0202-plate/v1' ], r.commit.sha );
+	const again = await planRelease( gh.api, { repo: 'o/scenes', slug: 'img-0202-plate', sceneRepo: 'o/scenes', allowSceneRepo: true, folder: 'renders/img-0202-plate' } );
+	assert.strictEqual( again.tag, 'img-0202-plate/v2' );
+	await commitRelease( gh.api, again, { files: set( 'renders/img-0202-plate', [ 'master.m3u8' ], 'v2' ) } );
+	assert.ok( ! ( 'renders/img-0202-plate/720p30/init.mp4' in gh.files( 'o/scenes', 'refs/tags/img-0202-plate/v2' ) ), 'the re-release replaced its folder' );
+	await assert.rejects( commitRelease( gh.api, again, { files: set( 'img-0202-plate', [ 'master.m3u8' ] ) } ), e => e.code === 'bad-input' );
+
+} );
+
 console.log( `\n${ pass } passed, ${ fail } failed` );
 process.exit( fail ? 1 : 0 );

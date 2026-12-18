@@ -426,7 +426,7 @@ const bad = ( e, ...codes ) => codes.includes( status( e ) );
  * Everything to know before committing: the repository, the version this will be, and that the tag is free. Writes nothing.
  * @returns {{ repo, branch, slug, version, tag, needsInit, base }}
  */
-export async function planRelease( api, { repo, slug, branch = 'main', sceneRepo = null, allowSceneRepo = false, version = null } ) {
+export async function planRelease( api, { repo, slug, branch = 'main', sceneRepo = null, allowSceneRepo = false, version = null, folder = slug } ) {
 
 	if ( ! /^[^/\s]+\/[^/\s]+$/.test( repo || '' ) ) throw new ReleaseError( 'bad-input', 'The renders repository must be owner/name.' );
 	if ( sceneRepo && repo.toLowerCase() === sceneRepo.toLowerCase() && ! allowSceneRepo ) {
@@ -449,23 +449,25 @@ export async function planRelease( api, { repo, slug, branch = 'main', sceneRepo
 		if ( bad( e, 404, 409 ) ) needsInit = true; else throw e;
 
 	}
-	return { repo, branch, slug, version: v, tag, needsInit, base: releaseBase( { repo, tag, slug } ), existingTags: names };
+	return { repo, branch, slug, folder, version: v, tag, needsInit, base: pinnedUrl( { repo, ref: tag, path: folder + '/' } ), existingTags: names };
 
 }
 
 const README = repo => `# ${ repo.split( '/' )[ 1 ] }\n\nPublished renders (HLS ladders) made by the Strata editor, one folder per scene, one tag per release: \`<scene>/v<N>\`.\nTags are never moved. Scenes live in their own repositories; each render's \`render.json\` records the repository and commit it was made from.\n`;
 
 /**
- * Commits `files` (paths already prefixed with the slug) as the new contents of <slug>/ on `branch`, then creates the tag on that commit.
- * Files of the slug that the new set does not have are deleted in the same commit (a re-render with fewer rungs leaves nothing stale behind),
- * but nothing outside <slug>/ is touched. The tag is only ever created: if it exists, GitHub answers 422 and this refuses. The branch moves fast-forward only.
+ * Commits `files` (paths already prefixed with the plan's folder, the slug unless the plan says otherwise, e.g. renders/<slug>) as the new contents of that folder on
+ * `branch`, then creates the tag on that commit.
+ * Files of the folder that the new set does not have are deleted in the same commit (a re-render with fewer rungs leaves nothing stale behind),
+ * but nothing outside the folder is touched. The tag is only ever created: if it exists, GitHub answers 422 and this refuses. The branch moves fast-forward only.
  * @returns {{ commit, tag, base, repo, branch }}
  */
 export async function commitRelease( api, plan, { files, message, onProgress = () => {} } ) {
 
-	const { repo, branch, slug, tag } = plan;
+	const { repo, branch, tag } = plan;
+	const folder = plan.folder ?? plan.slug;
 	if ( ! files.length ) throw new ReleaseError( 'bad-input', 'Nothing to publish.' );
-	for ( const f of files ) if ( ! f.path.startsWith( slug + '/' ) ) throw new ReleaseError( 'bad-input', `${ f.path } is outside ${ slug }/.` );
+	for ( const f of files ) if ( ! f.path.startsWith( folder + '/' ) ) throw new ReleaseError( 'bad-input', `${ f.path } is outside ${ folder }/.` );
 	const R = `/repos/${ repo }`;
 
 	if ( plan.needsInit ) {
@@ -479,13 +481,13 @@ export async function commitRelease( api, plan, { files, message, onProgress = (
 	const headSha = head.object.sha;
 	const headCommit = await api.get( `${ R }/git/commits/${ headSha }` );
 
-	// the slug's folder as it is now, to delete what the new set no longer has
+	// the release folder as it is now, to delete what the new set no longer has
 	let old = [];
 	try {
 
-		const sub = await api.get( `${ R }/git/trees/${ headCommit.tree.sha }:${ encPath( slug ) }?recursive=1` );
-		if ( sub.truncated ) throw new ReleaseError( 'truncated', `${ slug }/ is too large for GitHub to list in one call, so stale files cannot be removed safely.` );
-		old = ( sub.tree || [] ).filter( t => t.type === 'blob' ).map( t => slug + '/' + t.path );
+		const sub = await api.get( `${ R }/git/trees/${ headCommit.tree.sha }:${ encPath( folder ) }?recursive=1` );
+		if ( sub.truncated ) throw new ReleaseError( 'truncated', `${ folder }/ is too large for GitHub to list in one call, so stale files cannot be removed safely.` );
+		old = ( sub.tree || [] ).filter( t => t.type === 'blob' ).map( t => folder + '/' + t.path );
 
 	} catch ( e ) { if ( e instanceof ReleaseError ) throw e; if ( ! bad( e, 404 ) ) throw e; }
 
